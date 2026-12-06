@@ -1,0 +1,34 @@
+{
+  "groups": [
+    "Games",
+    "Learning",
+    "Tools",
+    "Experiments"
+  ],
+  "projects": [
+    {
+      "name": "Texas Votes, Raised",
+      "url": "/usavote/",
+      "blurb": "All 18 statewide races from the Texas 2026 election. The flat county map rises into columns sized by votes cast, which shows how a mostly red map can still belong to a Democratic win.",
+      "tech": "Interactive map, election data",
+      "status": "featured",
+      "image": "img/texas.webp"
+    },
+    {
+      "name": "Austin Karaoke Directory",
+      "url": "https://www.karaokedirectory.com/",
+      "blurb": "A live directory of karaoke venues across Austin, with venue details, schedules and search.",
+      "tech": "Live site",
+      "status": "featured",
+      "image": "img/karaokedirectory.webp"
+    },
+    {
+      "name": "Pavement Pursuit",
+      "url": "https://vibecodedgames.itch.io/pavement",
+      "blurb": "A top-down arcade racer on procedurally generated roads, from bright noon to pitch dark. Chase a medal across a season while the law closes in. Plays on phones and desktops.",
+      "tech": "PixiJS, on itch.io",
+      "status": "featured",
+      "image": "img/pavement.webp"
+    }
+  ]
+}

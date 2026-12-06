@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prime Gap Visualizer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a1a;
+      color: #ccc;
+      font-family: 'Courier New', monospace;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 16px;
+      background: #111128;
+      border-bottom: 1px solid #222;
+      flex-shrink: 0;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+    #controls button {
+      background: #2a2a4a;
+      color: #aaf;
+      border: 1px solid #444;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 3px;
+    }
+    #controls button:hover { background: #3a3a6a; }
+    #controls button.active { background: #4a4a8a; border-color: #88f; }
+    #controls button.danger { color: #f88; border-color: #644; }
+    #controls button.danger:hover { background: #4a2a2a; }
+    #info {
+      font-size: 12px;
+      color: #888;
+      display: flex;
+      gap: 20px;
+    }
+    #info span { color: #aaf; }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #888;
+    }
+    .filter-group input[type="number"] {
+      width: 64px;
+      background: #2a2a4a;
+      color: #aaf;
+      border: 1px solid #444;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 3px;
+    }
+    .filter-group input[type="number"]:focus {
+      outline: none;
+      border-color: #88f;
+    }
+    .filter-group select {
+      background: #2a2a4a;
+      color: #aaf;
+      border: 1px solid #444;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 3px;
+    }
+    .filter-group select:focus {
+      outline: none;
+      border-color: #88f;
+    }
+    .filter-group input[type="range"] {
+      accent-color: #88f;
+    }
+    #grid-controls, #mode-controls {
+      display: contents;
+    }
+    #view-container {
+      flex: 1;
+      position: relative;
+    }
+    #heatmap-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #three-container {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+    #tooltip {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      z-index: 20;
+      background: rgba(10,10,30,0.92);
+      border: 1px solid #444;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: #ccc;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+    #discovery-log {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: none;
+      z-index: 15;
+      background: rgba(10,10,30,0.85);
+      border: 1px solid #333;
+      max-height: 200px;
+      width: 320px;
+      overflow-y: auto;
+      font-size: 11px;
+      color: #aaa;
+      padding: 6px;
+      border-radius: 3px;
+    }
+    a { color: #88f; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <div class="filter-group">
+      Mode:
+      <select id="main-mode">
+        <optgroup label="Grids & 3D">
+          <option value="gap-grid" selected>Gap Grid</option>
+          <option value="gap-staircase">Gap Staircase</option>
+          <option value="ulam-spiral">Ulam Spiral</option>
+          <option value="sacks-spiral">Sacks Spiral</option>
+        </optgroup>
+        <optgroup label="Gap sizes">
+          <option value="gap-histogram">Gap Histogram</option>
+          <option value="gap-spectrogram">Gap Spectrogram</option>
+          <option value="normalized-gaps">Normalized Gaps</option>
+          <option value="gap-change">Gap Change</option>
+        </optgroup>
+        <optgroup label="Records">
+          <option value="gap-search">Gap Search</option>
+          <option value="record-gaps">Record Gaps</option>
+          <option value="cramer-ratio">Cramér Ratio</option>
+        </optgroup>
+        <optgroup label="Patterns">
+          <option value="next-gap-odds">Next-Gap Odds</option>
+          <option value="equal-gap-runs">Equal-Gap Runs</option>
+          <option value="gap-residues">Gap Residues</option>
+          <option value="gap-shares">Gap Shares</option>
+        </optgroup>
+        <optgroup label="Theory checks">
+          <option value="prime-pairs">Prime Pairs</option>
+          <option value="riemann-staircase">Riemann's Staircase</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="filter-group">
+      Speed:
+      <select id="speed" title="How fast the display moves: a replay's pace, and how many new gaps Gap Search and Gap Staircase draw. Primes are always worked out at full speed.">
+        <option value="3">3 gaps/s</option>
+        <option value="15">15 gaps/s</option>
+        <option value="60">60 gaps/s</option>
+        <option value="300">300 gaps/s</option>
+        <option value="1500">1,500 gaps/s</option>
+        <option value="12000" selected>12,000 gaps/s</option>
+        <option value="120000">120,000 gaps/s</option>
+        <option value="1200000">1.2M gaps/s</option>
+        <option value="6000000">6M gaps/s</option>
+        <option value="0">Max</option>
+      </select>
+    </div>
+    <button id="btn-replay" title="Watch the run again from the first prime, at the chosen Speed">Replay</button>
+    <span id="grid-controls">
+    <button id="btn-2d" class="active">2D Heatmap</button>
+    <button id="btn-3d">3D Heightmap</button>
+    <div class="filter-group">
+      Freq: <input type="number" id="filter-min" min="1" value="1" placeholder="min">
+      &ndash; <input type="number" id="filter-max" min="1" placeholder="max (&infin;)">
+    </div>
+    <div class="filter-group">
+      Scale:
+      <select id="scale-mode">
+        <option value="log" selected>Logarithmic</option>
+        <option value="sqrt">Square root</option>
+        <option value="cbrt">Cube root</option>
+        <option value="pow4">Fourth root</option>
+        <option value="linear">Linear</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      Unit H: <input type="number" id="unit-height" min="0.01" max="10" step="0.1" value="1">
+    </div>
+    <div class="filter-group">
+      Overlay:
+      <select id="viz-mode">
+        <option value="normal">None</option>
+        <option value="flash" selected>Flash new</option>
+        <option value="trail">Trail</option>
+        <option value="discovery">Discovery order</option>
+        <option value="ripples">Ripples</option>
+        <option value="connections">Connections</option>
+        <option value="rate">Discovery rate</option>
+        <option value="activity">Activity</option>
+        <option value="largest">Largest gap</option>
+      </select>
+    </div>
+    <button id="btn-log">Log</button>
+    <button id="btn-reset" class="danger">Reset data</button>
+    </span>
+    <span id="mode-controls"></span>
+    <div id="info">
+      <div>Index: <span id="info-index">0</span></div>
+      <div>Prime: <span id="info-prime">3</span></div>
+      <div id="info-grid-only">
+        <div style="display:inline;margin-right:20px">Unique pairs: <span id="info-pairs">0</span></div>
+        <div style="display:inline;margin-right:20px">Shown: <span id="info-shown">0</span></div>
+        <div style="display:inline">Disc rate: <span id="info-disc-rate">&mdash;</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="view-container">
+    <canvas id="heatmap-canvas"></canvas>
+    <div id="three-container"></div>
+    <div id="tooltip"></div>
+    <div id="discovery-log"><div id="log-entries"></div></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>window.PRIME_MODES = {};</script>
+  <script src="modes/util.js"></script>
+  <script src="modes/normalized-gaps.js"></script>
+  <script src="modes/gap-change.js"></script>
+  <script src="modes/cramer-ratio.js"></script>
+  <script src="modes/next-gap-odds.js"></script>
+  <script src="modes/equal-gap-runs.js"></script>
+  <script src="modes/gap-residues.js"></script>
+  <script src="modes/gap-shares.js"></script>
+  <script src="modes/prime-pairs.js"></script>
+  <script src="modes/gap-histogram.js"></script>
+  <script src="modes/gap-search.js"></script>
+  <script src="modes/record-gaps.js"></script>
+  <script src="modes/ulam-spiral.js"></script>
+  <script src="modes/sacks-spiral.js"></script>
+  <script src="modes/gap-spectrogram.js"></script>
+  <script src="modes/gap-staircase.js"></script>
+  <script src="modes/riemann-staircase.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

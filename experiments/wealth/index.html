@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>This Many, This Much — how American wealth is actually divided</title>
+<style>
+  :root {
+    --bg: #08090d;
+    --panel: #11141c;
+    --line: #232838;
+    --ink: #e8eaf2;
+    --muted: #838ba4;
+    --gold: #f2b035;
+    --gold-lit: #ffdc8a;
+    --hot: #ff6b3d;
+    --people: #5c6b96;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.55; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(1100px 700px at 72% 12%, rgba(242,176,53,.085), transparent 62%);
+  }
+
+  #app { position: relative; z-index: 1; height: 100%; display: grid; grid-template-columns: 392px 1fr; }
+
+  #side {
+    border-right: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(17,20,28,.9), rgba(8,9,13,.9));
+    padding: 26px 28px 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+  }
+  .brow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; font-weight: 650; }
+  h1 em { font-style: normal; color: var(--gold); }
+  #body p { color: #b9c0d4; font-size: 14.5px; }
+  #body p + p { margin-top: 10px; }
+  #body strong { color: var(--ink); font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: rgba(255,255,255,.028); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; }
+  .stat .k { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .stat .v { font-size: 19px; font-weight: 640; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .stat.hot .v { color: var(--gold); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+  .legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+
+  /* page tabs */
+  #tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -6px 0 2px; }
+  #tabs button {
+    background: none; border: none; border-bottom: 2px solid transparent;
+    border-radius: 0; padding: 8px 12px 9px; font-size: 12.5px; font-weight: 600;
+    color: var(--muted); letter-spacing: .01em;
+  }
+  #tabs button:hover { color: var(--ink); background: none; }
+  #tabs button.on { color: var(--gold); border-bottom-color: var(--gold); background: none; }
+
+  /* control groups */
+  #controls { display: flex; flex-direction: column; gap: 11px; }
+  .ctl .lab { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 5px; }
+  .seg button { padding: 6px 11px; font-size: 12.5px; border-radius: 7px; }
+  .seg button.on { background: rgba(242,176,53,.16); border-color: rgba(242,176,53,.55); color: var(--gold-lit); }
+  .toggle button { flex: 1; }
+  .toggle button.on { background: var(--gold); border-color: var(--gold); color: #1b1403; }
+
+  #method {
+    position: absolute; inset: 0; overflow-y: auto; padding: 34px 40px 40px;
+    display: none; background: var(--bg);
+  }
+  #method.on { display: block; }
+  #method h2 { font-size: 20px; margin-bottom: 12px; }
+  #method h3 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 22px 0 7px; }
+  #method p, #method li { font-size: 13.5px; color: #b1b9cf; max-width: 70ch; }
+  #method ul { padding-left: 18px; }
+  #method li { margin-bottom: 6px; }
+
+  button {
+    font: inherit; font-size: 13px; font-weight: 550; color: var(--ink);
+    background: rgba(255,255,255,.05); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 15px; cursor: pointer; transition: .16s;
+  }
+  button:hover:not(:disabled) { background: rgba(242,176,53,.14); border-color: rgba(242,176,53,.45); }
+  button:disabled { opacity: .3; cursor: default; }
+  button.primary { background: var(--gold); border-color: var(--gold); color: #1b1403; }
+  button.primary:hover { background: var(--gold-lit); border-color: var(--gold-lit); }
+
+
+  #stage { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #tip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .12s;
+    background: rgba(10,12,18,.96); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 11px; font-size: 12px; min-width: 178px;
+    box-shadow: 0 12px 34px rgba(0,0,0,.6); z-index: 5;
+  }
+  #tip .t { font-weight: 640; margin-bottom: 5px; color: var(--gold); }
+  #tip .r { display: flex; justify-content: space-between; gap: 14px; color: var(--muted); }
+  #tip .r b { color: var(--ink); font-weight: 550; font-variant-numeric: tabular-nums; }
+
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    #app { grid-template-columns: 1fr; height: auto; min-height: 100%; }
+    #side { border-right: none; border-bottom: 1px solid var(--line); order: 2; }
+    #stage { order: 1; height: 58vh; min-height: 340px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="side">
+    <div id="tabs"></div>
+    <div class="brow" id="brow"></div>
+    <h1 id="title"></h1>
+    <div id="body"></div>
+    <div id="controls"></div>
+    <div class="stats" id="stats"></div>
+    <div class="legend" id="legend"></div>
+  </aside>
+
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div id="tip"></div>
+    <div id="method">
+    <h2>Where these numbers come from</h2>
+    <p>The headline figures are measured and published. The shape <em>between</em> them is modelled, because no public dataset lists the net worth of all 132&nbsp;million American households one by one.</p>
+
+    <h3>Measured inputs</h3>
+    <ul>
+      <li><b>$160 trillion</b> — total US household net worth. <i>Federal Reserve, Distributional Financial Accounts (DFA), Q4 2024.</i></li>
+      <li><b>~132 million households</b>. <i>US Census Bureau.</i></li>
+      <li><b>Bottom 50% hold 2.4%</b> · <b>50th–90th hold 30.3%</b> · <b>top 10% hold 67.3%</b> · <b>top 1% hold 30.8%</b> · <b>top 0.1% hold 13.8%</b>. <i>Federal Reserve DFA.</i></li>
+      <li><b>813 American billionaires</b> worth about <b>$5.7 trillion</b> combined. <i>Forbes, 2024.</i></li>
+    </ul>
+
+    <h3>The modelled part</h3>
+    <ul>
+      <li>Net worth by rank is interpolated in log-log space between percentile anchors, which were fitted so the curve reproduces the four published DFA band totals on its own. The leftover correction is under <b>0.2%</b> per band, so the shape you see is the data rather than a rescaling of it.</li>
+      <li>Above the 99.9th percentile the curve is a single power law with <b>&alpha;&nbsp;&asymp;&nbsp;1.36</b>, the exponent implied by the DFA top-0.1% share. Running that same line down to rank&nbsp;1 gives about <b>$270&nbsp;billion</b>, the right order of magnitude for the richest household in the country. That is a plausibility check on the exponent, not independent confirmation — the anchor sits on the line by construction.</li>
+    </ul>
+
+    <h3>Two places the sources disagree</h3>
+    <ul>
+      <li><b>The middle.</b> DFA shares at a $160T total imply a median household around <b>$276,000</b>. The 2022 Survey of Consumer Finances put the median at <b>$192,900</b> in 2022 dollars. Both are Federal Reserve products. The gap is two years of asset growth plus the DFA being benchmarked to the larger Financial Accounts aggregate. This chart is DFA-consistent throughout, so SCF-based numbers you have seen elsewhere will read lower.</li>
+      <li><b>The very top.</b> This curve implies roughly <b>2,000 households</b> above $1&nbsp;billion, while Forbes lists <b>813 individuals</b>. Forbes counts people, not households, and only those it can document. The billionaire figures shown here are Forbes' own and are not model outputs.</li>
+    </ul>
+
+    <h3>Reading the picture</h3>
+    <ul>
+      <li>Every dot is the same number of households. Every cube is the same number of dollars. Nothing is scaled by anything else, so two blocks can be compared just by looking at their size.</li>
+      <li>Cubes are conserved: 10,000 in, 10,000 out, in every arrangement.</li>
+      <li>This is <b>wealth</b> — assets minus debt — not income. That is why the poorest group is nearly empty: millions of households owe more than they own, and a chart cannot draw a negative cube.</li>
+    </ul>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   CONSTANTS — United States, Federal Reserve DFA Q4 2024
+   ============================================================ */
+const N          = 10000;        // dots, and cubes
+const COLS       = 100;          // percentile columns
+const TOTAL_W    = 160e12;       // total US household net worth, USD
+const HOUSEHOLDS = 132e6;        // US households
+const TOP_HH     = 1 / HOUSEHOLDS;
+const BILL_N     = 813;          // US billionaires (Forbes 2024)
+const BILL_W     = 5.7e12;       // their combined wealth
+
+/* ============================================================
+   THE WEALTH CURVE  (see the sources panel)
+   ============================================================ */
+const ANCHORS = [
+  [7.58e-9, 270e9], [1e-7, 40e9], [1e-6, 7.5e9], [1e-5, 1.4e9],
+  [1e-4, 255e6], [1e-3, 47e6], [5e-3, 21e6], [1e-2, 15e6],
+  [5e-2, 4.1e6], [1e-1, 2.53e6], [2.5e-1, 1.03e6], [5e-1, 276e3],
+  [7.5e-1, 35.3e3], [9e-1, 2.0e3], [9.7e-1, 52], [1.0, 1],
+];
+
+function wealthAt(q) {
+  q = Math.min(1, Math.max(TOP_HH, q));
+  const lq = Math.log(q);
+  for (let i = 0; i < ANCHORS.length - 1; i++) {
+    const [q0, w0] = ANCHORS[i], [q1, w1] = ANCHORS[i + 1];
+    if (q <= q1 || i === ANCHORS.length - 2) {
+      const t = (lq - Math.log(q0)) / (Math.log(q1) - Math.log(q0));
+      return Math.exp(Math.log(w0) + Math.min(1, Math.max(0, t)) * (Math.log(w1) - Math.log(w0)));
+    }
+  }
+  return 1;
+}
+
+/* Mean net worth across households ranked q in [qTop, qBot]. */
+function meanWealth(qTop, qBot) {
+  const a = Math.max(TOP_HH, qTop), b = Math.min(1, qBot);
+  if (b <= a) return wealthAt(b);
+  const STEPS = 96, la = Math.log(a), lb = Math.log(b);
+  let sum = 0, prevQ = a, prevW = wealthAt(a);
+  for (let i = 1; i <= STEPS; i++) {
+    const q = Math.exp(la + (lb - la) * i / STEPS), w = wealthAt(q);
+    sum += (prevW + w) / 2 * (q - prevQ);
+    prevQ = q; prevW = w;
+  }
+  return sum / (b - a);
+}
+
+const BANDS = [[0, 49, 0.024], [50, 89, 0.303], [90, 98, 0.365], [99, 99, 0.308]];
+
+function rawShares() {
+  const out = [];
+  for (let i = 0; i < COLS; i++) out.push(meanWealth((99 - i) / COLS, (100 - i) / COLS));
+  const total = out.reduce((a, b) => a + b, 0);
+  return out.map(v => v / total);
+}
+
+function calibrated() {
+  const s = rawShares();
+  const mult = new Array(COLS).fill(1);
+  for (const [lo, hi, target] of BANDS) {
+    let got = 0;
+    for (let i = lo; i <= hi; i++) got += s[i];
+    for (let i = lo; i <= hi; i++) mult[i] = target / got;
+  }
+  const sm = mult.map((_, i) => {
+    let a = 0, n = 0;
+    for (let j = Math.max(0, i - 4); j <= Math.min(COLS - 1, i + 4); j++) { a += Math.log(mult[j]); n++; }
+    return Math.exp(a / n);
+  });
+  const adj = s.map((v, i) => v * sm[i]);
+  for (const [lo, hi, target] of BANDS) {
+    let got = 0;
+    for (let i = lo; i <= hi; i++) got += adj[i];
+    for (let i = lo; i <= hi; i++) adj[i] *= target / got;
+  }
+  return adj;
+}
+
+function toCounts(shares) {
+  const raw = shares.map(s => s * N);
+  const cnt = raw.map(Math.floor);
+  const left = N - cnt.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0])
+     .slice(0, left).forEach(([, i]) => cnt[i]++);
+  return cnt;
+}
+
+/* ---- the one dataset everything reads from ---- */
+const D = {};
+D.shares  = calibrated();
+D.counts  = toCounts(D.shares);
+D.colUSD  = D.shares.map(s => TOTAL_W * s);
+D.colHH   = HOUSEHOLDS / COLS;
+D.cubeUSD = TOTAL_W / N;
+D.dotHH   = HOUSEHOLDS / N;
+D.perCol  = N / COLS;                       // dots per percentile column
+// cube -> column, in order, so cube index is monotonic in wealth rank
+D.owner = [];
+D.cum = [0];
+D.counts.forEach((c, i) => { for (let k = 0; k < c; k++) D.owner.push(i); D.cum.push(D.cum[i] + c); });
+
+/* ============================================================
+   ZOOMS — the same two-band picture at three depths.
+   Level 0 is every household. Level 1 is the richest 1% spread back
+   out across the full width; level 2 is the richest 0.01%. Each is
+   100 equal-population columns, so any percentile cut is a clean slice.
+   ============================================================ */
+function makeZoom(qTop, qBot, shares, worldShare) {
+  const z = { qTop, qBot, shares, worldShare };
+  z.qSpan = qBot - qTop;
+  z.colHH = HOUSEHOLDS * z.qSpan / COLS;
+  z.cubeUSD = TOTAL_W * worldShare / N;
+  z.colUSD = shares.map(s => TOTAL_W * worldShare * s);
+  z.counts = toCounts(shares);
+  z.cum = [0];
+  z.counts.forEach((c, i) => z.cum.push(z.cum[i] + c));
+  return z;
+}
+/* Raw curve restricted to a population window, normalised to that window. */
+function sharesWithin(qTop, qBot) {
+  const out = [];
+  for (let i = 0; i < COLS; i++) {
+    out.push(meanWealth(qTop + (qBot - qTop) * (99 - i) / COLS,
+                        qTop + (qBot - qTop) * (100 - i) / COLS));
+  }
+  const t = out.reduce((a, b) => a + b, 0);
+  return out.map(v => v / t);
+}
+const ZOOMS = [makeZoom(0, 1, D.shares, 1)];
+{
+  const z1 = makeZoom(0, 0.01, sharesWithin(0, 0.01), ZOOMS[0].shares[COLS - 1]);
+  ZOOMS.push(z1);
+  ZOOMS.push(makeZoom(0, 1e-4, sharesWithin(0, 1e-4), z1.worldShare * z1.shares[COLS - 1]));
+}
+
+/* Percentile cuts used by the scenes. A cut is a list of boundaries in
+   0..100; the money band is re-sliced at the same boundaries. */
+const CUT = {
+  whole:   [0, 100],
+  halves:  [0, 50, 100],
+  tenths:  [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+  fed:     [0, 50, 90, 99, 100],
+  every:   Array.from({ length: COLS + 1 }, (_, i) => i),
+};
+
+/* Pale for the poorest slice, hot for the richest. */
+function sliceColor(t) {
+  const stops = [[255, 233, 191], [255, 195, 92], [242, 150, 42], [255, 90, 45]];
+  const x = Math.max(0, Math.min(0.999, t)) * (stops.length - 1);
+  const i = Math.floor(x), f = x - i, a = stops[i], b = stops[i + 1] || a;
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+}
+
+/* ============================================================
+   FORMATTING
+   ============================================================ */
+const fmtUSD = v => {
+  const a = Math.abs(v);
+  if (a >= 1e12) return "$" + (v / 1e12).toFixed(a >= 1e13 ? 0 : 1) + "T";
+  if (a >= 1e9)  return "$" + (v / 1e9 ).toFixed(a >= 1e10 ? 0 : 1) + "B";
+  if (a >= 1e6)  return "$" + (v / 1e6 ).toFixed(a >= 1e7  ? 0 : 1) + "M";
+  if (a >= 1e3)  return "$" + Math.round(v / 1e3) + "K";
+  return "$" + Math.round(v);
+};
+const fmtHH = v => {
+  if (v >= 1e6) {
+    const m = v / 1e6;
+    const s = m >= 100 ? m.toFixed(0) : m >= 10 ? m.toFixed(1) : m.toFixed(2);
+    return (s.includes(".") ? s.replace(/\.?0+$/, "") : s) + " million";
+  }
+  if (v >= 10) return Math.round(v).toLocaleString();
+  return v.toFixed(1);
+};
+const pct = v => { const p = v * 100; return (p < 0.1 ? p.toFixed(3) : p.toFixed(1)) + "%"; };
+const ord = n => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+
+/* ============================================================
+   PARTICLES
+   Every dot and cube tweens from where it was to where it belongs,
+   staggered by rank so the movement reads as a wave.
+   ============================================================ */
+const dots  = new Array(N);
+const cubes = new Array(N);
+for (let i = 0; i < N; i++) {
+  dots[i]  = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, d: 0 };
+  cubes[i] = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, d: 0 };
+}
+
+const TWEEN_S = 1.7;        // seconds per rearrangement
+const state = {
+  page: "dist",             // "dist" | "room" | "method"
+  cut: "halves",            // which percentile cuts the distribution is sliced at
+  zoomLevel: 0,             // 0 everyone, 1 top 1%, 2 top 0.01%
+  equal: true,              // distribution page: equal world vs the real one
+  roomEqual: true,          // room page: same toggle
+  tw: 1,                    // 0..1 rearrangement progress
+  hover: -1, ready: false,
+  dirty: true,              // set by anything that changes the picture
+};
+const smoothstep = t => t * t * (3 - 2 * t);
+const clamp01 = t => t < 0 ? 0 : t > 1 ? 1 : t;
+
+/* ============================================================
+   CANVAS
+   ============================================================ */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d", { alpha: false });
+let W = 0, H = 0, dpr = 1;
+let MARK = 2, PITCH = 3;    // 2x2 marks with a 1px gutter
+
+function resize() {
+  const r = cv.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.max(320, r.width); H = Math.max(260, r.height);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.dirty = true;
+  layout(true);
+}
+
+let geo = {};
+function computeGeo() {
+  geo.padX = Math.max(22, W * 0.045);
+  geo.x = geo.padX;
+  geo.w = W - geo.padX * 2;
+  geo.top = 46;
+  geo.h = H - geo.top - 44;
+
+  // 2x2 marks by default; layoutBands steps this down itself when a short
+  // screen cannot hold 10,000 marks twice over.
+  MARK = 2; PITCH = 3;
+}
+
+
+/* ============================================================
+   LAYOUTS — each writes tx/ty for every dot and cube
+   ============================================================ */
+
+/* Pack n marks column-major into a block rooted at (x, y) with `rows` rows.
+   Column-major keeps rank order left-to-right, so any prefix of the
+   sequence is a contiguous vertical slice. */
+function packInto(arr, from, to, x, y, rows) {
+  for (let i = from; i < to; i++) {
+    const k = i - from;
+    arr[i].tx = x + Math.floor(k / rows) * PITCH;
+    arr[i].ty = y + (k % rows) * PITCH;
+  }
+  return Math.ceil((to - from) / rows) * PITCH;   // width used
+}
+
+
+/* THE SPINE OF THE WHOLE PIECE.
+   Households on top, dollars below, cut at the same percentile boundaries in
+   both bands. `equal` sizes each money slice by population instead of by the
+   wealth actually held — the gap between those two pictures is the subject.
+   Refining `cuts` from two slices to a hundred is how the real distribution
+   comes into focus without ever changing the visual language. */
+function layoutBands(zoom, cuts, equal) {
+  const nSlices = cuts.length - 1;
+  const GUT = nSlices > 40 ? 0 : nSlices > 12 ? 2 : nSlices > 5 ? 6 : 14;
+  const per = N / COLS;
+
+  // Marks per slice, in each band.
+  const pc = [], cc = [];
+  for (let s = 0; s < nSlices; s++) {
+    const p0 = cuts[s], p1 = cuts[s + 1];
+    const d = Math.round(p1 * per) - Math.round(p0 * per);
+    pc.push(d);
+    cc.push(equal ? d : zoom.cum[p1] - zoom.cum[p0]);
+  }
+  // Every slice rounds its own width up to a whole column, so a hundred
+  // slices accumulate a hundred part-columns. Size the bands from the
+  // *sliced* widths or the right-hand end runs off the canvas. A slice that
+  // owns nothing still gets one column, so it reads as a hairline, not a gap.
+  const sliceW = (c, rows) => Math.max(1, Math.ceil(c / rows)) * PITCH;
+  const widthAt = (counts, rows) => {
+    let w = GUT * (nSlices - 1);
+    for (const c of counts) w += sliceW(c, rows);
+    return w;
+  };
+  let rows = 6;
+  for (const [m, p] of [[2, 3], [1, 2], [1, 1]]) {
+    MARK = m; PITCH = p;
+    rows = Math.max(6, Math.ceil(N * p / Math.max(60, geo.w)));
+    while (rows < 600 && Math.max(widthAt(pc, rows), widthAt(cc, rows)) > geo.w) rows++;
+    if (rows * p * 2 + 130 <= geo.h || p === 1) break;   // must also fit vertically
+  }
+
+  const bandH = rows * PITCH;
+  const totalW = Math.max(widthAt(pc, rows), widthAt(cc, rows));
+  const x0 = geo.x + Math.max(0, (geo.w - totalW) / 2);
+  const midY = geo.top + geo.h / 2;
+  const gap = Math.max(34, Math.min(180, geo.h - 2 * bandH - 96));
+  const pY = midY - gap / 2 - bandH, wY = midY + gap / 2;
+
+  let px = x0, wx = x0;
+  geo.slices = [];
+  for (let s = 0; s < nSlices; s++) {
+    const p0 = cuts[s], p1 = cuts[s + 1];
+    const pFrom = Math.round(p0 * per), pTo = Math.round(p1 * per);
+    // in the equal world each household owns exactly one cube, so the money
+    // slice is indexed identically to the population slice
+    const cFrom = equal ? pFrom : zoom.cum[p0], cTo = equal ? pTo : zoom.cum[p1];
+    packInto(dots, pFrom, pTo, px, pY, rows);
+    packInto(cubes, cFrom, cTo, wx, wY, rows);
+    const pw = sliceW(pTo - pFrom, rows), ww = sliceW(cTo - cFrom, rows);
+    geo.slices.push({
+      p0, p1, px, pw, wx, ww,
+      dots: pTo - pFrom, cubes: cTo - cFrom,
+      share: (cTo - cFrom) / N,
+      color: sliceColor(nSlices === 1 ? 0.55 : s / (nSlices - 1)),
+    });
+    px += pw + GUT; wx += ww + GUT;
+  }
+  geo.bandH = bandH; geo.pY = pY; geo.wY = wY; geo.bandRows = rows;
+  geo.zoom = zoom; geo.nSlices = nSlices;
+}
+
+
+
+/* ============================================================
+   THE ROOM — the same data at a scale you can picture.
+   Shrink the country to 100 people and all its wealth to $100.
+   Person i is percentile column i, so this is the identical
+   distribution, just denominated in coins instead of trillions.
+   ============================================================ */
+const ROOM_PEOPLE = 100, ROOM_CENTS_TOTAL = 10000;
+const YOU = 50;                              // the middle of the room
+const ROOM_CENTS = (() => {                  // largest remainder, sums to exactly $100
+  const raw = D.shares.map(s => s * ROOM_CENTS_TOTAL);
+  const c = raw.map(Math.floor);
+  const left = ROOM_CENTS_TOTAL - c.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0])
+     .slice(0, left).forEach(([, i]) => c[i]++);
+  return c;
+})();
+const ROOM_DOLLAR_IS = TOTAL_W / ROOM_CENTS_TOTAL * 100;   // one room dollar, in real dollars
+const ROOM_PERSON_IS = HOUSEHOLDS / ROOM_PEOPLE;           // one room person, in households
+
+/* Real bills are all one size, which would make three $1s look like more
+   than a $20 and a $10. Here a bigger denomination is drawn bigger, so a
+   taller stack always means more money. */
+const DENOMS = [
+  { v: 2000, bill: true, label: "$20", fill: "#35614a", w: 34, h: 19 },
+  { v: 1000, bill: true, label: "$10", fill: "#3f7154", w: 31, h: 16 },
+  { v:  500, bill: true, label: "$5",  fill: "#4a8460", w: 28, h: 13 },
+  { v:  100, bill: true, label: "$1",  fill: "#579570", w: 25, h: 10 },
+  { v:   25, r: 1.00, fill: "#c3cad8", label: "25¢" },
+  { v:   10, r: 0.66, fill: "#c3cad8", label: "10¢" },
+  { v:    5, r: 0.82, fill: "#c3cad8", label: "5¢"  },
+  { v:    1, r: 0.72, fill: "#c8814f", label: "1¢"  },
+];
+/* Height a holding occupies when drawn, used both to lay out and to check
+   that the stack never shrinks as the amount grows. */
+function moneyHeight(cents, s) {
+  let h = 0;
+  for (const d of breakdown(cents)) h += d.bill ? (d.h + 2) * s : (d.r * 7.4 * 2 + 1.6) * s;
+  return h;
+}
+/* Greedy breakdown into bills and coins — how you'd actually hold it. */
+function breakdown(cents) {
+  const out = [];
+  for (const d of DENOMS) {
+    let n = Math.floor(cents / d.v);
+    cents -= n * d.v;
+    while (n-- > 0) out.push(d);
+  }
+  return out;
+}
+const centsLabel = c => c >= 100 ? "$" + (c / 100).toFixed(2) : c + "¢";
+
+// tweened holdings, so money visibly drains and piles up between scenes
+const roomFrom = new Array(ROOM_PEOPLE).fill(100);
+const roomTo   = new Array(ROOM_PEOPLE).fill(100);
+const roomNow  = new Array(ROOM_PEOPLE).fill(100);
+
+/* The room page shows all hundred people AND four of them close up, on the
+   one page — the grid gives the spread, the four give the human amounts.
+   On a short canvas the close-up is dropped rather than squeezed. */
+const FOCUS_FOUR = [18, YOU, 95, 99];
+function layoutRoom() {
+  // the dot/cube particles clear the stage — this page speaks in coins
+  for (let i = 0; i < N; i++) {
+    dots[i].tx = geo.x + (i % 300) * PITCH; dots[i].ty = H + 70;
+    cubes[i].tx = geo.x + (i % 300) * PITCH; cubes[i].ty = H + 70;
+  }
+  const roomy = geo.h >= 430;
+  const gridH = roomy ? geo.h * 0.54 : geo.h;
+  const cols = 20, rows = ROOM_PEOPLE / 20;
+  const cw = geo.w / cols, ch = (gridH - 34) / rows;
+  geo.room = { cols, rows, cw, ch, x: geo.x, y: geo.top + 26,
+               scale: Math.min(1, cw / 46, ch / 92) };
+
+  if (roomy) {
+    const n = FOCUS_FOUR.length, fw = geo.w / n;
+    const top = geo.top + gridH + 16;
+    const avail = geo.h - gridH - 16;
+    let scale = Math.min(2.4, fw / 78);
+    // the tallest of the four must fit the strip, labels included
+    let tallest = 0;
+    for (const i of FOCUS_FOUR) tallest = Math.max(tallest, moneyHeight(ROOM_CENTS[i], 1));
+    scale = Math.min(scale, (avail - 96) / (tallest + 21));
+    geo.roomFocus = { list: FOCUS_FOUR, cw: fw, x: geo.x, y: top,
+                      footY: top + Math.max(60, avail - 84), scale: Math.max(0.7, scale) };
+  } else {
+    geo.roomFocus = null;
+  }
+}
+
+/* The biggest single thing in someone's hand — used as the room's at-a-glance
+   marker. Deliberately NOT a full stack: greedy change-making isn't monotonic
+   (99¢ is nine coins, $1.03 is four), so stack height would rank people wrong.
+   In the room the amount is small enough to simply read. */
+function topDenom(cents) {
+  for (const d of DENOMS) if (cents >= d.v) return d;
+  return null;
+}
+
+/* One standing figure. */
+function drawPerson(cx, footY, s, highlight) {
+  ctx.fillStyle = highlight ? "#ffdc8a" : "#5c6b96";
+  const hr = 3.1 * s;
+  ctx.beginPath();
+  ctx.arc(cx, footY - 15.5 * s, hr, 0, 6.2832);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - 4.1 * s, footY);
+  ctx.lineTo(cx - 3.0 * s, footY - 11 * s);
+  ctx.lineTo(cx + 3.0 * s, footY - 11 * s);
+  ctx.lineTo(cx + 4.1 * s, footY);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/* A person's holdings, stacked upward: bills at the bottom, coins on top. */
+function drawMoney(cx, baseY, cents, s) {
+  if (cents <= 0) {                       // empty-handed, and it should read that way
+    ctx.strokeStyle = "rgba(120,131,164,.5)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - 5 * s, baseY); ctx.lineTo(cx + 5 * s, baseY); ctx.stroke();
+    return;
+  }
+  let y = baseY;
+  for (const d of breakdown(cents)) {
+    if (d.bill) {
+      const w = d.w * s, h = d.h * s;
+      y -= h;
+      ctx.fillStyle = d.fill;
+      ctx.fillRect(cx - w / 2, y, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = Math.max(0.5, 0.6 * s);
+      ctx.strokeRect(cx - w / 2, y, w, h);
+      if (h > 8) {
+        ctx.fillStyle = "rgba(255,255,255,.9)";
+        ctx.font = `700 ${Math.max(6, h * 0.62)}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(d.label, cx, y + h - h * 0.24);
+      }
+      y -= 2 * s;
+    } else {
+      const r = d.r * 7.4 * s;
+      y -= r * 2;
+      ctx.fillStyle = d.fill;
+      ctx.beginPath(); ctx.arc(cx, y + r, r, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.22)";
+      ctx.beginPath(); ctx.arc(cx, y + r, r * 0.62, 0, 6.2832); ctx.fill();
+      y -= 1.6 * s;
+    }
+  }
+}
+
+function drawRoom() {
+  const r = geo.room, s = r.scale;
+  ctx.textAlign = "center";
+  for (let i = 0; i < ROOM_PEOPLE; i++) {
+    const col = i % r.cols, row = (i / r.cols) | 0;
+    const cx = r.x + col * r.cw + r.cw / 2;
+    const footY = r.y + row * r.ch + r.ch - 14;
+    const c = Math.round(roomNow[i]);
+
+    if (i === state.hover) {
+      ctx.fillStyle = "rgba(255,220,138,.09)";
+      ctx.fillRect(cx - r.cw / 2 + 1, r.y + row * r.ch, r.cw - 2, r.ch - 2);
+    }
+    drawPerson(cx, footY, s, i === YOU);
+
+    const d = topDenom(c);
+    const gy = footY - 24 * s;
+    if (!d) {
+      ctx.strokeStyle = "rgba(120,131,164,.45)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx - 5 * s, gy); ctx.lineTo(cx + 5 * s, gy); ctx.stroke();
+    } else if (d.bill) {
+      const w = d.w * s, h = d.h * s;
+      ctx.fillStyle = d.fill; ctx.fillRect(cx - w / 2, gy - h, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 0.6;
+      ctx.strokeRect(cx - w / 2, gy - h, w, h);
+    } else {
+      const rr = d.r * 7.4 * s;
+      ctx.fillStyle = d.fill;
+      ctx.beginPath(); ctx.arc(cx, gy - rr, rr, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.22)";
+      ctx.beginPath(); ctx.arc(cx, gy - rr, rr * 0.62, 0, 6.2832); ctx.fill();
+    }
+    // below ~30px of cell width "$30.80" would spill into the neighbours;
+    // the coin/bill gradient still reads on its own
+    if (r.cw > 30) {
+      label(c === 0 ? "—" : centsLabel(c), cx, footY - 46 * s,
+            c === 0 ? "#5a6280" : c < 100 ? "#c3cad8" : "#7fc79a",
+            Math.max(8, 11 * s), "center", i === YOU ? 700 : 550);
+    }
+  }
+  label("poorest", r.x, r.y - 6, "#6b7391", 11);
+  label("→ richest", r.x + geo.w, r.y - 6, "#6b7391", 11, "right");
+  label("100 people · $100 on the table · 1 person = " + fmtHH(ROOM_PERSON_IS) +
+        " households · $1 = " + fmtUSD(ROOM_DOLLAR_IS),
+        r.x + geo.w / 2, geo.top + geo.h + 22, "#4d566f", 11, "center");
+}
+
+function drawRoomFocus() {
+  const f = geo.roomFocus, s = f.scale;
+  f.list.forEach((idx, k) => {
+    const cx = f.x + k * f.cw + f.cw / 2;
+    const c = Math.round(roomNow[idx]);
+    drawPerson(cx, f.footY, s, idx === YOU);
+    drawMoney(cx, f.footY - 21 * s, c, s);
+    label(idx === YOU ? "YOU — the middle of the room"
+                      : idx === ROOM_PEOPLE - 1 ? "the front of the room"
+                      : "person " + idx,
+          cx, f.footY + 24, idx === YOU ? "#ffdc8a" : "#6b7391", 11, "center", 650);
+    label(centsLabel(c), cx, f.footY + 50, "#e8eaf2", 23, "center", 680);
+    label("really " + fmtUSD(D.colUSD[idx] / D.colHH), cx, f.footY + 70, "#6b7391", 11.5, "center");
+  });
+  label("the same room, four of its hundred people, drawn at the same scale",
+        f.x + geo.w / 2, geo.top + geo.h + 22, "#4d566f", 11, "center");
+}
+
+function layout(instant) {
+  computeGeo();
+  if (state.page === "dist") layoutBands(ZOOMS[state.zoomLevel], CUT[state.cut], state.equal);
+  else if (state.page === "room") layoutRoom();
+  else { geo.room = null; geo.roomFocus = null; }
+  if (instant || !state.ready) {
+    for (let i = 0; i < N; i++) {
+      dots[i].x = dots[i].sx = dots[i].tx; dots[i].y = dots[i].sy = dots[i].ty;
+      cubes[i].x = cubes[i].sx = cubes[i].tx; cubes[i].y = cubes[i].sy = cubes[i].ty;
+    }
+    state.tw = 1; state.ready = true;
+  }
+}
+
+/* ============================================================
+   DRAW
+   ============================================================ */
+/* One fill() for thousands of squares instead of one fillRect each.
+   Measured on this page: 10,000 marks cost ~13.9ms as individual fillRect
+   calls and ~1.8ms batched. Off-screen marks are skipped entirely, which
+   matters most in the isolate scenes where ~9,600 cubes are parked below
+   the canvas. `off` is the active vertical camera translation. */
+function fillMarks(arr, from, to, color) {
+  const m = MARK, loY = -m, hiY = H + m, hiX = W + m;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  let drew = false;
+  for (let i = from; i < to; i++) {
+    const p = arr[i];
+    if (p.y < loY || p.y > hiY || p.x < -m || p.x > hiX) continue;
+    ctx.rect(p.x, p.y, m, m);
+    drew = true;
+  }
+  if (drew) ctx.fill();
+}
+
+function draw() {
+  ctx.fillStyle = "#08090d";
+  ctx.fillRect(0, 0, W, H);
+
+  if (state.page === "room") {
+    if (geo.room) drawRoom();
+    if (geo.roomFocus) drawRoomFocus();
+    // particles are mid-exit on the way in; keep drawing them until they leave
+    fillMarks(dots, 0, N, "#5c6b96");
+    fillMarks(cubes, 0, N, "#f2b035");
+    return;
+  }
+  if (state.page === "dist") drawRibbons();
+
+  fillMarks(dots, 0, N, "#5c6b96");
+
+  // dollars, tinted by which group owns them
+  if (state.page === "dist") {
+    const z = geo.zoom, equal = state.equal, per = N / COLS;
+    for (let i = 0; i < geo.slices.length; i++) {
+      const sl = geo.slices[i];
+      const from = equal ? Math.round(sl.p0 * per) : z.cum[sl.p0];
+      const to   = equal ? Math.round(sl.p1 * per) : z.cum[sl.p1];
+      fillMarks(cubes, from, to, i === state.hover ? "#fff3d0" : sl.color);
+    }
+  } else {
+    fillMarks(cubes, 0, N, "#f2b035");
+  }
+
+  if (state.page === "dist")   drawBandLabels();
+}
+
+function label(text, x, y, color, size, align, weight) {
+  ctx.font = (weight || 500) + " " + (size || 11) + "px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = color; ctx.textAlign = align || "left";
+  ctx.fillText(text, x, y);
+}
+
+/* Ribbons tie each population slice to the money that slice owns. */
+/* Each ribbon ties a slice of the population to the money that slice owns.
+   With a hundred of them they form a fan — the distribution itself. */
+function drawRibbons() {
+  if (!geo.slices) return;
+  const pB = geo.pY + geo.bandH, bend = Math.min(70, (geo.wY - pB) * 0.42);
+  const thin = geo.nSlices > 40;
+  for (let i = 0; i < geo.slices.length; i++) {
+    const sl = geo.slices[i];
+    const lit = i === state.hover;
+    ctx.fillStyle = lit ? sl.color : sl.color.replace("rgb(", "rgba(").replace(")", `,${thin ? 0.5 : 0.16})`);
+    ctx.beginPath();
+    ctx.moveTo(sl.px, pB);
+    ctx.lineTo(sl.px + Math.max(1, sl.pw - PITCH + MARK), pB);
+    ctx.bezierCurveTo(sl.px + sl.pw, pB + bend, sl.wx + sl.ww, geo.wY - bend, sl.wx + Math.max(1, sl.ww - PITCH + MARK), geo.wY);
+    ctx.lineTo(sl.wx, geo.wY);
+    ctx.bezierCurveTo(sl.wx, geo.wY - bend, sl.px, pB + bend, sl.px, pB);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawBandLabels() {
+  if (!geo.slices) return;
+  const z = geo.zoom, equal = state.equal;
+  const who = z.qSpan === 1 ? "every US household, poorest on the left"
+                            : "the richest " + pct(z.qSpan) + " of households, poorest of them on the left";
+  label("HOUSEHOLDS", geo.x, geo.pY - 32, "#5c6b96", 10.5, "left", 700);
+  label(who, geo.x + 96, geo.pY - 32, "#4d566f", 11);
+  label("DOLLARS", geo.x, geo.wY + geo.bandH + 36, "#f2b035", 10.5, "left", 700);
+  label(z.qSpan === 1 ? "all $160 trillion of household net worth"
+                      : fmtUSD(TOTAL_W * z.worldShare) + " — " + pct(z.worldShare) + " of all US wealth",
+        geo.x + 68, geo.wY + geo.bandH + 36, "#4d566f", 11);
+
+  // Per-slice text only while it can be read; past that the fan speaks.
+  if (geo.nSlices <= 11) {
+    for (const sl of geo.slices) {
+      const share = equal ? sl.dots / N : sl.share;
+      label(sl.p1 - sl.p0 === COLS ? "everyone" : sl.p0 + "–" + sl.p1 + "%",
+            sl.px, geo.pY - 13, sl.color, 11, "left", 650);
+      label(fmtHH(sl.dots * (z.colHH / (N / COLS))), sl.px, geo.pY + geo.bandH + 15, "#6b7391", 10.5);
+      label(pct(share), sl.wx, geo.wY - 10, sl.color, 12, "left", 700);
+      label(fmtUSD(share * TOTAL_W * z.worldShare), sl.wx, geo.wY + geo.bandH + 16, "#6b7391", 10.5);
+    }
+  } else {
+    const first = geo.slices[0], last = geo.slices[geo.slices.length - 1];
+    label("poorest", first.px, geo.pY - 13, "#6b7391", 11);
+    label("richest →", last.px + last.pw, geo.pY - 13, "#6b7391", 11, "right");
+    label(geo.nSlices + " equal slices of the population — hover any one",
+          geo.x + geo.w / 2, geo.pY - 13, "#4d566f", 11, "center");
+    label(pct(last.share) + " of the money", last.wx + last.ww, geo.wY - 10,
+          last.color, 12, "right", 700);
+  }
+}
+
+
+
+/* ============================================================
+   LOOP
+   ============================================================ */
+let lastT = 0;
+function tick(ts) {
+  const dt = Math.max(0, Math.min(0.05, lastT ? (ts - lastT) / 1000 : 0.016));
+  lastT = ts;
+
+  // Only paint when something actually changed. Scenes are static most of
+  // the time, and a settled scene should cost nothing.
+  let repaint = state.dirty;
+  state.dirty = false;
+
+  if (state.tw < 1) {
+    state.tw = Math.min(1, state.tw + dt / TWEEN_S);
+    for (let i = 0; i < N; i++) {
+      const a = dots[i], b = cubes[i];
+      const ea = smoothstep(clamp01((state.tw - a.d) / (1 - a.d || 1)));
+      const eb = smoothstep(clamp01((state.tw - b.d) / (1 - b.d || 1)));
+      a.x = a.sx + (a.tx - a.sx) * ea; a.y = a.sy + (a.ty - a.sy) * ea;
+      b.x = b.sx + (b.tx - b.sx) * eb; b.y = b.sy + (b.ty - b.sy) * eb;
+    }
+    // money drains out of some hands and piles up in others
+    for (let i = 0; i < ROOM_PEOPLE; i++) {
+      const e = smoothstep(clamp01((state.tw - 0.42 * (i / ROOM_PEOPLE)) / 0.58));
+      roomNow[i] = roomFrom[i] + (roomTo[i] - roomFrom[i]) * e;
+    }
+    repaint = true;
+  }
+
+  if (repaint) draw();
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   PAGES
+   ============================================================ */
+const PAGES = [
+  {
+    key: "dist", tab: "The distribution",
+    brow: "Where the money actually is",
+    title: "Same people. <em>Now let the cubes go where they really are.</em>",
+    body: `<p>The top band is every American household, poorest on the left. The bottom band is all <strong>$160 trillion</strong> of household net worth. Both are the same 10,000 marks, so the two bands are directly comparable.</p>
+           <p>Flip between <strong>equal</strong> and <strong>actual</strong> and watch the money slide right. Then cut the population finer — two slices, ten, or all hundred — and the real shape comes out. The ribbons tie each slice of people to the money that slice owns.</p>
+           <p>Hover any slice for the households, the dollars and the share.</p>`,
+  },
+  {
+    key: "room", tab: "The room of 100",
+    brow: "The same thing, small enough to picture",
+    title: "A room of 100 people and <em>$100</em> on the table",
+    body: `<p>Shrink the country to <strong>100 people</strong> and shrink the money with it. One person now stands for 1.32 million households, and one dollar stands for $1.6 trillion. Split evenly, everybody holds a dollar bill.</p>
+           <p>Hand it out the way it is actually held and <strong>16 people end up with nothing</strong>, 22 hold a penny or less, and the fifty poorest hold <strong>$2.39 between them</strong>. The person at the front holds <strong>$30.80</strong> — more than the poorest 89 combined.</p>
+           <p>You, in the middle, are holding <strong>23 cents</strong>: two dimes and three pennies. About $282,000, and most likely it is your house.</p>`,
+  },
+  { key: "method", tab: "Sources & method",
+    brow: "How this was built",
+    title: "Measured where possible, modelled where not",
+    body: `<p>Every headline figure here is published by the Federal Reserve. The shape between those figures is fitted, and the panel explains exactly which is which — including two places the sources genuinely disagree with each other.</p>`,
+  },
+];
+
+const CUT_OPTS = [
+  ["halves", "Halves"], ["tenths", "Tenths"], ["fed", "Fed groups"], ["every", "All 100"],
+];
+const ZOOM_OPTS = [[0, "Everyone"], [1, "Top 1%"], [2, "Top 0.01%"]];
+
+const el = {};
+["tabs", "brow", "title", "body", "controls", "stats", "legend", "tip", "method"]
+  .forEach(k => el[k] = document.getElementById(k));
+
+/* Re-tween everything toward the current view. Called by every control, so
+   flipping equal/actual replays the money-sliding animation on demand. */
+function applyView() {
+  state.hover = -1;
+  state.dirty = true;
+  el.tip.style.opacity = 0;
+
+  for (let i = 0; i < ROOM_PEOPLE; i++) {
+    roomFrom[i] = roomNow[i];
+    roomTo[i] = state.page !== "room" ? roomNow[i] : state.roomEqual ? 100 : ROOM_CENTS[i];
+  }
+  for (let i = 0; i < N; i++) {
+    const a = dots[i], b = cubes[i];
+    a.sx = a.x; a.sy = a.y; a.d = 0.42 * (i / N);
+    b.sx = b.x; b.sy = b.y; b.d = 0.42 * (i / N);
+  }
+  state.tw = 0;
+  layout(false);
+  renderPanel();
+}
+
+function segment(labelText, options, isOn, onPick, cls) {
+  const wrap = document.createElement("div");
+  wrap.className = "ctl";
+  wrap.innerHTML = `<div class="lab">${labelText}</div>`;
+  const seg = document.createElement("div");
+  seg.className = "seg " + (cls || "");
+  options.forEach(([val, text]) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    if (isOn(val)) b.className = "on";
+    b.onclick = () => { onPick(val); applyView(); };
+    seg.appendChild(b);
+  });
+  wrap.appendChild(seg);
+  return wrap;
+}
+
+function renderPanel() {
+  const p = PAGES.find(x => x.key === state.page);
+  el.brow.textContent = p.brow;
+  el.title.innerHTML = p.title;
+  el.body.innerHTML = p.body;
+  [...el.tabs.children].forEach((b, i) => b.classList.toggle("on", PAGES[i].key === state.page));
+
+  el.controls.innerHTML = "";
+  let stats = [], legend = "";
+
+  if (state.page === "dist") {
+    el.controls.appendChild(segment("Hold it the…", [[true, "Equal way"], [false, "Actual way"]],
+      v => v === state.equal, v => state.equal = v, "toggle"));
+    el.controls.appendChild(segment("Cut the population into", CUT_OPTS,
+      v => v === state.cut, v => state.cut = v));
+    el.controls.appendChild(segment("Show", ZOOM_OPTS,
+      v => v === state.zoomLevel, v => state.zoomLevel = v));
+
+    const z = ZOOMS[state.zoomLevel];
+    if (state.equal) {
+      stats = [["Everyone holds", fmtUSD(TOTAL_W * z.worldShare / (HOUSEHOLDS * z.qSpan))],
+               ["Slices", String(CUT[state.cut].length - 1)],
+               ["Households each", fmtHH(z.colHH * (COLS / (CUT[state.cut].length - 1)))],
+               ["This is", "not real"]];
+    } else if (state.zoomLevel === 0) {
+      stats = [["Bottom half holds", pct(D.shares.slice(0, 50).reduce((a, b) => a + b, 0))],
+               ["Top 10% hold", pct(D.shares.slice(90).reduce((a, b) => a + b, 0))],
+               ["Top 1% holds", pct(D.shares[99])],
+               ["Poorest percentile", pct(D.shares[0])]];
+    } else {
+      stats = [["Now showing", "top " + pct(z.qSpan)],
+               ["Of all US wealth", pct(z.worldShare)],
+               ["Households each slice", fmtHH(z.colHH)],
+               ["Their richest 1%", pct(z.shares[99])]];
+    }
+    legend = `<span><i style="background:#5c6b96"></i>1 dot = ${fmtHH(z.colHH / (N / COLS))} households</span>
+              <span><i style="background:#f2b035"></i>1 cube = ${fmtUSD(z.cubeUSD)}</span>`;
+
+  } else if (state.page === "room") {
+    el.controls.appendChild(segment("Hand the money out the…", [[true, "Equal way"], [false, "Actual way"]],
+      v => v === state.roomEqual, v => state.roomEqual = v, "toggle"));
+    const zero = ROOM_CENTS.filter(c => c === 0).length;
+    const bot50 = ROOM_CENTS.slice(0, 50).reduce((a, b) => a + b, 0);
+    stats = state.roomEqual
+      ? [["People", "100"], ["On the table", "$100"], ["Each holds", "$1.00"], ["This is", "not real"]]
+      : [["You hold", centsLabel(ROOM_CENTS[YOU])], ["Holding nothing", zero + " people"],
+         ["Poorest 50 hold", centsLabel(bot50)], ["The last person", centsLabel(ROOM_CENTS[99])]];
+    legend = `<span><i style="background:#5c6b96"></i>1 person = ${fmtHH(ROOM_PERSON_IS)} households</span>
+              <span><i style="background:#5e9770"></i>$1 = ${fmtUSD(ROOM_DOLLAR_IS)}</span>`;
+
+  } else {
+    stats = [["Total wealth", "$160T"], ["Households", "132 million"],
+             ["Source", "Fed DFA"], ["Quarter", "Q4 2024"]];
+  }
+
+  el.stats.innerHTML = stats.map(([k, v], i) =>
+    `<div class="stat${i === 0 ? " hot" : ""}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  el.legend.innerHTML = legend;
+  el.method.classList.toggle("on", state.page === "method");
+  cv.style.visibility = state.page === "method" ? "hidden" : "visible";
+}
+
+function setPage(key) {
+  state.page = key;
+  applyView();
+}
+
+PAGES.forEach(p => {
+  const b = document.createElement("button");
+  b.textContent = p.tab;
+  b.onclick = () => setPage(p.key);
+  el.tabs.appendChild(b);
+});
+window.addEventListener("keydown", e => {
+  const i = PAGES.findIndex(p => p.key === state.page);
+  if (e.key === "ArrowRight") setPage(PAGES[Math.min(PAGES.length - 1, i + 1)].key);
+  if (e.key === "ArrowLeft")  setPage(PAGES[Math.max(0, i - 1)].key);
+});
+
+/* ---- hover inspector (column view only) ---- */
+cv.addEventListener("mousemove", e => {
+  const rr = cv.getBoundingClientRect();
+  if (state.page === "room") {
+    if (!geo.room) { clearHover(); return; }          // the four-person view has its own labels
+    const mx = e.clientX - rr.left, my = e.clientY - rr.top;
+    const col = Math.floor((mx - geo.room.x) / geo.room.cw);
+    const row = Math.floor((my - geo.room.y) / geo.room.ch);
+    if (col < 0 || col >= geo.room.cols || row < 0 || row >= geo.room.rows) { clearHover(); return; }
+    const i = row * geo.room.cols + col;
+    if (i !== state.hover) {
+      state.hover = i; state.dirty = true;
+      el.tip.innerHTML =
+        `<div class="t">${i === YOU ? "You — the middle of the room" : "Person " + i}</div>` +
+        `<div class="r"><span>Holding</span><b>${centsLabel(ROOM_CENTS[i])}</b></div>` +
+        `<div class="r"><span>Stands for</span><b>${fmtHH(ROOM_PERSON_IS)} households</b></div>` +
+        `<div class="r"><span>Real net worth</span><b>${fmtUSD(D.colUSD[i] / D.colHH)}</b></div>` +
+        `<div class="r"><span>Percentile</span><b>${i}th–${i + 1}th</b></div>`;
+      el.tip.style.opacity = 1;
+    }
+    const tw0 = el.tip.offsetWidth, th0 = el.tip.offsetHeight;
+    el.tip.style.left = Math.min(W - tw0 - 10, Math.max(8, mx + 16)) + "px";
+    el.tip.style.top  = Math.min(H - th0 - 10, Math.max(8, my - th0 - 12)) + "px";
+    return;
+  }
+  // Bands: pick whichever slice the cursor is over, in either band.
+  if (state.page !== "dist" || !geo.slices) { clearHover(); return; }
+  const px = e.clientX - rr.left, py = e.clientY - rr.top;
+  const inPeople = py >= geo.pY - 6 && py <= geo.pY + geo.bandH + 6;
+  const inMoney  = py >= geo.wY - 6 && py <= geo.wY + geo.bandH + 6;
+  if (!inPeople && !inMoney) { clearHover(); return; }
+  let c = -1;
+  for (let i = 0; i < geo.slices.length; i++) {
+    const sl = geo.slices[i];
+    const x0 = inPeople ? sl.px : sl.wx, w0 = inPeople ? sl.pw : sl.ww;
+    if (px >= x0 - 1 && px <= x0 + Math.max(2, w0)) { c = i; break; }
+  }
+  if (c < 0) { clearHover(); return; }
+  if (c !== state.hover) {
+    const sl = geo.slices[c], z = geo.zoom;
+    const hhEach = z.colHH * (sl.p1 - sl.p0);
+    const usd = sl.share * TOTAL_W * z.worldShare;
+    state.hover = c;
+    state.dirty = true;
+    el.tip.innerHTML =
+      // nested percentages collapse at depth (0.59% and 0.60% both print as
+      // "0.6%"), so below the top level say which percentile *of the group*
+      `<div class="t">${ord(sl.p0) + "–" + ord(sl.p1) + " percentile" +
+        (z.qSpan === 1 ? "" : " of the top " + pct(z.qSpan))}</div>` +
+      `<div class="r"><span>Households</span><b>${fmtHH(hhEach)}</b></div>` +
+      `<div class="r"><span>Cubes</span><b>${sl.cubes.toLocaleString()}</b></div>` +
+      `<div class="r"><span>They hold</span><b>${fmtUSD(usd)}</b></div>` +
+      `<div class="r"><span>Net worth each</span><b>${fmtUSD(usd / hhEach)}</b></div>` +
+      `<div class="r"><span>Share of US wealth</span><b>${pct(sl.share * z.worldShare)}</b></div>`;
+    el.tip.style.opacity = 1;
+  }
+  const tw = el.tip.offsetWidth, th = el.tip.offsetHeight;
+  el.tip.style.left = Math.min(W - tw - 10, Math.max(8, px + 16)) + "px";
+  el.tip.style.top  = Math.min(H - th - 10, Math.max(8, py - th - 12)) + "px";
+});
+function clearHover() {
+  if (state.hover !== -1) { state.hover = -1; state.dirty = true; }
+  el.tip.style.opacity = 0;
+}
+cv.addEventListener("mouseleave", clearHover);
+
+
+/* ---- go ---- */
+window.addEventListener("resize", () => { resize(); });
+resize();
+setPage("dist");
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

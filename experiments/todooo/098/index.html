@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evolving 098 — Homecoming</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #1a1a2e;
+    --card: #16213e;
+    --accent: #7c83ff;
+    --text: #e6e6f0;
+    --dim: #8a8aa8;
+  }
+  body {
+    padding: max(8vh, 24px) 0 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .card {
+    position: relative;
+    z-index: 2;
+    width: min(460px, calc(100% - 32px));
+    margin: 0 auto;
+    padding: 26px 24px 18px;
+    background: rgba(22, 33, 62, 0.74);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    border: 1px solid rgba(124, 131, 255, 0.16);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  body.looking .card { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+  .eyebrow {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 0.72rem; letter-spacing: 0.18rem; text-transform: uppercase; color: var(--dim);
+  }
+  .eyebrow a { color: var(--dim); text-decoration: none; }
+  .eyebrow a:hover { color: var(--accent); }
+  h1 { font-weight: 300; font-size: 1.9rem; letter-spacing: 0.02rem; margin: 10px 0 4px; }
+  #status { color: var(--dim); font-size: 0.88rem; min-height: 1.3em; margin-bottom: 18px; }
+
+  form { display: flex; gap: 8px; margin-bottom: 10px; }
+  #newTask {
+    flex: 1; min-width: 0;
+    background: rgba(10, 14, 32, 0.55);
+    border: 1px solid rgba(124, 131, 255, 0.22);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text); font-size: 1rem; font-family: inherit;
+    outline: none; transition: border-color 0.2s;
+  }
+  #newTask:focus { border-color: var(--accent); }
+  #newTask::placeholder { color: #5f6385; }
+  .add {
+    background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+    padding: 0 18px; font-size: 1.3rem; cursor: pointer; transition: filter 0.2s;
+  }
+  .add:hover { filter: brightness(1.12); }
+
+  ul { list-style: none; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 4px;
+    border-bottom: 1px solid rgba(124, 131, 255, 0.08);
+  }
+  li.fresh { animation: arrive 0.35s ease; }
+  li:last-child { border-bottom: 0; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(-6px); } }
+  li.leaving { opacity: 0; transform: translateX(10px); transition: all 0.3s ease; }
+
+  .check {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid rgba(124, 131, 255, 0.55); background: transparent;
+    cursor: pointer; position: relative; transition: all 0.2s;
+  }
+  .check:hover { border-color: var(--accent); box-shadow: 0 0 12px rgba(124, 131, 255, 0.45); }
+  .check:hover::after {
+    content: ''; position: absolute; inset: 5px; border-radius: 50%;
+    background: rgba(124, 131, 255, 0.5);
+  }
+  .text { flex: 1; min-width: 0; line-height: 1.35; word-wrap: break-word; cursor: text; }
+  .text.old { color: #d9ccb0; }
+  .editor {
+    flex: 1; min-width: 0; background: rgba(10, 14, 32, 0.6); color: var(--text);
+    border: 1px solid var(--accent); border-radius: 6px; padding: 4px 8px;
+    font: inherit; outline: none;
+  }
+  .age { flex-shrink: 0; font-size: 0.72rem; color: #5f6385; font-family: Consolas, monospace; }
+  .del {
+    flex-shrink: 0; background: none; border: 0; color: #5f6385; font-size: 1.15rem;
+    cursor: pointer; opacity: 0; transition: opacity 0.2s, color 0.2s; padding: 0 4px;
+  }
+  li:hover .del, .del:focus { opacity: 1; }
+  .del:hover { color: #ff7c9c; }
+  @media (hover: none) { .del { opacity: 0.6; } }
+
+  .empty { color: var(--dim); font-style: italic; padding: 14px 4px; font-size: 0.92rem; }
+
+  .foot {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(124, 131, 255, 0.1);
+  }
+  .btn {
+    background: rgba(124, 131, 255, 0.1); color: #c6c9ff;
+    border: 1px solid rgba(124, 131, 255, 0.25); border-radius: 999px;
+    padding: 7px 16px; font-size: 0.85rem; font-family: inherit; cursor: pointer; transition: all 0.2s;
+  }
+  .btn:hover { background: rgba(124, 131, 255, 0.22); color: #fff; }
+  .quiet { background: none; border-color: transparent; color: var(--dim); }
+  .hint { font-size: 0.75rem; color: #5f6385; margin-top: 10px; text-align: center; }
+  kbd { font-family: Consolas, monospace; background: rgba(124,131,255,0.12); padding: 0 5px; border-radius: 3px; }
+
+  /* Sky mode */
+  #skyUi {
+    position: fixed; z-index: 3; left: 16px; right: 16px; bottom: 18px;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+    opacity: 0; pointer-events: none; transition: opacity 0.6s ease 0.2s;
+  }
+  body.looking #skyUi { opacity: 1; pointer-events: auto; }
+  .legend {
+    background: rgba(22, 33, 62, 0.62); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; color: var(--dim); line-height: 1.7;
+    max-width: 330px;
+  }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+
+  #tip {
+    position: fixed; z-index: 4; pointer-events: none;
+    background: rgba(13, 17, 38, 0.92); border: 1px solid rgba(124, 131, 255, 0.3);
+    border-radius: 8px; padding: 7px 11px; font-size: 0.82rem; line-height: 1.45;
+    max-width: 260px; opacity: 0; transition: opacity 0.15s;
+  }
+  #tip.on { opacity: 1; }
+  #tip .n { font-family: Consolas, monospace; color: var(--accent); margin-right: 6px; }
+  #tip .s { color: var(--dim); font-size: 0.74rem; }
+
+  #toast {
+    position: fixed; z-index: 5; left: 50%; bottom: 24px; transform: translate(-50%, 20px);
+    background: #222a4d; border: 1px solid rgba(124, 131, 255, 0.3); border-radius: 999px;
+    padding: 9px 10px 9px 18px; font-size: 0.88rem; display: flex; gap: 14px; align-items: center;
+    opacity: 0; pointer-events: none; transition: all 0.3s ease; white-space: nowrap;
+  }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #toast button { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 2px 8px; }
+
+  @media (max-width: 560px) {
+    #skyUi { flex-direction: column; align-items: stretch; }
+    .legend { max-width: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<main class="card" id="card">
+  <div class="eyebrow"><a href="../">&larr; Evolving</a><span>098</span></div>
+  <h1>Things to do</h1>
+  <div id="status"></div>
+  <form id="form" autocomplete="off">
+    <input id="newTask" maxlength="140" placeholder="What needs doing?" aria-label="New task">
+    <button class="add" type="submit" aria-label="Add task">+</button>
+  </form>
+  <ul id="list"></ul>
+  <div class="foot">
+    <button class="btn" id="lookUp" type="button">Look up &uarr;</button>
+    <button class="btn quiet" id="mute" type="button"></button>
+  </div>
+  <div class="hint">Double-click a task to edit &middot; <kbd>/</kbd> new task &middot; <kbd>L</kbd> look up</div>
+</main>
+
+<div id="skyUi">
+  <div class="legend">
+    <div><span class="dot" style="background:#e9eaff;box-shadow:0 0 8px #7c83ff"></span>Things you finished, one constellation per day</div>
+    <div><span class="dot" style="background:#6f7396"></span>The 97 versions before this one &mdash; click to visit</div>
+  </div>
+  <button class="btn" id="lookDown" type="button">&darr; Back to the list</button>
+</div>
+
+<div id="tip"></div>
+<div id="toast"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Lineage: every version that came before this one.
+// ---------------------------------------------------------------------------
+const ANCESTORS = ["Basic todo app","Filters & counts","Inline editing","Animations","Undo","Keyboard mode","Drag-and-drop","Priorities","Live search","Progress bar & confetti","Sound design","Time decay","Hidden game","Sentient app","Ghost tasks","Zen mode","Day/night theming","Particle system","Dream state","Spatial canvas","Generative music","Destructibility","Tamagotchi pet","Voice control","Terminal mode","Story mode","Self-destruct","Ecosystem","Adversarial","Physics","Time travel","Procedural UI","Notebook","Constellations","Infinite zoom","Multiplayer","Cellular automaton","Typewriter","Unreliable","Solitaire","Darkroom","Living canvas","Instrument","Tiny world","Impermanence","Poem","Breathing room","Erosion","Time capsule","Synesthesia","Radio","Empty room","Archaeology","Ritual","Tide pool","Cartography","Weather station","Séance","Loom","Shadow theater","Moss","Migration","Pendulum wave","Rain window","Pressed flowers","Sundial","Telescope","Campfire","Sand garden","Stained glass","Abyssal","Palimpsest","Oracle","Aurora","Dream journal","Snowglobe","Whispering gallery","Clockwork","Memory palace","Terrarium","Adrift","Origami","Cave","Lighthouse","Bonsai","Hourglass","The Island, Part 1","The Island, Part 2","The Island, Part 3","The Island, Part 4","The Island, Part 5","The Island","The Island, 3D","The Island, rebuilt","First-person controls","Day and night","Trees"];
+// The ones I named as favorites along the way burn a little brighter.
+const FAVORITES = new Set([34, 46, 19, 58, 39, 64, 45, 33, 21, 68, 92]);
+const ERAS = [
+  [1, 12, 'Foundations', [190, 205, 255]],
+  [13, 22, 'Personality', [205, 180, 255]],
+  [23, 33, 'Experiments', [255, 185, 215]],
+  [34, 41, 'Transformations', [255, 220, 170]],
+  [42, 86, 'Beyond', [175, 235, 230]],
+  [87, 92, 'The Island', [190, 240, 180]],
+  [93, 97, 'Into the World', [235, 235, 245]],
+];
+const eraOf = n => ERAS.find(e => n >= e[0] && n <= e[1]);
+
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+function hash(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^= h >>> 16) >>> 0;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => 1 - Math.pow(1 - t, 3);
+const dayKey = ts => {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const fmtDay = ts => new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const fmtTime = ts => new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const daysBetween = (a, b) => Math.floor((new Date(dayKey(b)) - new Date(dayKey(a))) / 86400000);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const KEY = 'todooo-098';
+let state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      return { tasks: s.tasks || [], stars: s.stars || [], muted: !!s.muted };
+    }
+  } catch (e) { /* storage unavailable: start fresh */ }
+  const now = Date.now();
+  return {
+    tasks: [
+      { id: uid(), text: 'Finish something: check the circle and watch where it goes', created: now },
+      { id: uid(), text: 'Hover the faint stars. They are the 97 versions before this one', created: now },
+      { id: uid(), text: 'Press L, or Look up, to see your whole sky', created: now },
+    ],
+    stars: [],
+    muted: false,
+  };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+}
+
+// ---------------------------------------------------------------------------
+// Sky geometry. Everything lives in a normalized 0..1 sky, stretched to fit.
+// Distances are measured with x scaled by ASPECT so shapes stay sensible.
+// ---------------------------------------------------------------------------
+const ASPECT = 1.6;
+const dist = (a, b) => Math.hypot((a.x - b.x) * ASPECT, a.y - b.y);
+
+// The lineage runs as a river of faint stars, bottom-left to top-right.
+const PATH_A = { x: 0.05, y: 0.9 }, PATH_B = { x: 0.95, y: 0.12 };
+function pathPoint(t) {
+  const dx = PATH_B.x - PATH_A.x, dy = PATH_B.y - PATH_A.y;
+  const len = Math.hypot(dx, dy);
+  const px = -dy / len, py = dx / len;
+  const wave = 0.07 * Math.sin(t * Math.PI * 2.2 + 0.4);
+  return { x: PATH_A.x + dx * t + px * wave, y: PATH_A.y + dy * t + py * wave };
+}
+const ancestors = ANCESTORS.map((name, i) => {
+  const n = i + 1;
+  const r = rng(hash('ancestor' + n));
+  const p = pathPoint(i / 97);
+  const ang = r() * Math.PI * 2, off = 0.008 + r() * 0.03;
+  return {
+    n, name,
+    x: p.x + Math.cos(ang) * off / ASPECT,
+    y: p.y + Math.sin(ang) * off,
+    fav: FAVORITES.has(n),
+    color: eraOf(n)[3],
+    era: eraOf(n)[2],
+    phase: r() * Math.PI * 2,
+  };
+});
+const HOME = { ...pathPoint(1), n: 98, name: 'Homecoming', home: true };
+
+function placeStar(ts, text) {
+  const key = dayKey(ts);
+  const sameDay = state.stars.filter(s => dayKey(s.done) === key);
+  const r = rng(hash(key + ':' + sameDay.length + ':' + text));
+  const all = state.stars;
+  const tooClose = (p, d) => all.some(s => dist(s, p) < d) || ancestors.some(a => dist(a, p) < 0.025);
+  const inBounds = p => p.x > 0.06 && p.x < 0.94 && p.y > 0.08 && p.y < 0.86;
+
+  if (sameDay.length === 0) {
+    // A new night: find open sky, away from other days' constellations.
+    const centers = [];
+    const seen = new Set();
+    for (const s of all) { const k = dayKey(s.done); if (!seen.has(k)) { seen.add(k); centers.push(s); } }
+    let best = null, bestScore = -1;
+    const dr = rng(hash('day:' + key));
+    for (let i = 0; i < 40; i++) {
+      const p = { x: 0.12 + dr() * 0.76, y: 0.12 + dr() * 0.66 };
+      let score = Math.min(1, ...all.map(s => dist(s, p)));
+      for (let t = 0; t <= 1; t += 0.05) score = Math.min(score, dist(pathPoint(t), p) * 1.4);
+      score += dr() * 0.02;
+      if (score > bestScore) { bestScore = score; best = p; }
+    }
+    return best;
+  }
+
+  // Same night: walk on from the last star, turning gently, so the day draws a shape.
+  const prev = sameDay[sameDay.length - 1];
+  const before = sameDay[sameDay.length - 2];
+  let heading = before ? Math.atan2(prev.y - before.y, (prev.x - before.x) * ASPECT) : r() * Math.PI * 2;
+  let fallback = null;
+  for (let i = 0; i < 30; i++) {
+    const turn = (r() - 0.5) * (1.4 + i * 0.15);
+    const len = 0.055 + r() * 0.045;
+    const h = heading + turn;
+    const p = { x: prev.x + Math.cos(h) * len / ASPECT, y: prev.y + Math.sin(h) * len };
+    if (!inBounds(p)) continue;
+    if (!fallback) fallback = p;
+    if (!tooClose(p, 0.035)) return p;
+  }
+  return fallback || { x: clamp(prev.x + (r() - 0.5) * 0.1, 0.06, 0.94), y: clamp(prev.y + (r() - 0.5) * 0.1, 0.08, 0.86) };
+}
+
+// ---------------------------------------------------------------------------
+// Sound: a soft pentatonic bell, pitched by the words you finished.
+// ---------------------------------------------------------------------------
+let actx = null;
+const PENTA = [0, 2, 4, 7, 9];
+function audio() {
+  if (state.muted) return null;
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function bell(freq, when, gain, decay) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + when;
+  const out = a.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(gain, t + 0.02);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  out.connect(a.destination);
+  [[1, 'sine', 1], [2.01, 'sine', 0.25], [3.98, 'triangle', 0.06]].forEach(([mult, type, g]) => {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = type; o.frequency.value = freq * mult; og.gain.value = g;
+    o.connect(og); og.connect(out); o.start(t); o.stop(t + decay + 0.05);
+  });
+}
+function noteFor(text, octave) {
+  const i = text.length % 10;
+  const semis = PENTA[i % 5] + 12 * (Math.floor(i / 5) + octave);
+  return 261.63 * Math.pow(2, semis / 12);
+}
+function completeSound(text) {
+  bell(noteFor(text, 0), 0, 0.12, 2.4);
+  bell(noteFor(text, 2), 1.05, 0.05, 3.2);   // the star igniting
+}
+function tick() { bell(784, 0, 0.03, 0.25); }
+
+// ---------------------------------------------------------------------------
+// List UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const listEl = $('list'), input = $('newTask'), statusEl = $('status');
+
+function ageLabel(t) {
+  const d = daysBetween(t.created, Date.now());
+  return d <= 0 ? 'today' : d + 'd';
+}
+function render() {
+  listEl.innerHTML = '';
+  if (!state.tasks.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = state.stars.length ? 'Nothing left to do. Look up.' : 'Nothing here yet. Add something above.';
+    listEl.appendChild(li);
+  }
+  for (const t of state.tasks) {
+    const li = document.createElement('li');
+    li.dataset.id = t.id;
+    if (t.id === freshId) li.className = 'fresh';
+    const days = daysBetween(t.created, Date.now());
+    li.innerHTML =
+      '<button class="check" type="button" aria-label="Finish"></button>' +
+      '<span class="text' + (days >= 3 ? ' old' : '') + '" title="' + (days >= 3 ? 'Waiting ' + days + ' days' : 'Double-click to edit') + '">' + esc(t.text) + '</span>' +
+      '<span class="age">' + ageLabel(t) + '</span>' +
+      '<button class="del" type="button" aria-label="Delete">&times;</button>';
+    li.querySelector('.check').onclick = e => complete(t.id, e.currentTarget);
+    li.querySelector('.del').onclick = () => remove(t.id);
+    li.querySelector('.text').ondblclick = () => edit(t.id, li);
+    listEl.appendChild(li);
+  }
+  freshId = null;
+  renderStatus();
+  $('mute').textContent = state.muted ? 'Sound off' : 'Sound on';
+}
+function renderStatus() {
+  const n = state.tasks.length, m = state.stars.length;
+  const nights = new Set(state.stars.map(s => dayKey(s.done))).size;
+  const today = state.stars.filter(s => dayKey(s.done) === dayKey(Date.now())).length;
+  let s = n === 0 ? 'All clear' : n + ' to do';
+  if (m) s += ' · ' + m + (m === 1 ? ' star' : ' stars') + ' in your sky' + (nights > 1 ? ' across ' + nights + ' nights' : '');
+  if (today) s += ' · ' + today + ' today';
+  statusEl.textContent = s;
+}
+
+function add(text) {
+  text = text.trim();
+  if (!text) return;
+  const t = { id: uid(), text, created: Date.now() };
+  state.tasks.push(t);
+  freshId = t.id;
+  save(); render(); tick();
+}
+function edit(id, li) {
+  const t = state.tasks.find(x => x.id === id); if (!t) return;
+  const span = li.querySelector('.text');
+  const ed = document.createElement('input');
+  ed.className = 'editor'; ed.value = t.text; ed.maxLength = 140;
+  span.replaceWith(ed); ed.focus(); ed.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return; done = true;
+    if (keep) {
+      const v = ed.value.trim();
+      if (v) t.text = v; else { remove(id); return; }
+      save();
+    }
+    render();
+  };
+  ed.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+  ed.onblur = () => finish(true);
+}
+
+let freshId = null;
+let undoFn = null, toastTimer = 0;
+function toast(msg, fn) {
+  $('toastMsg').textContent = msg;
+  undoFn = fn;
+  $('toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').classList.remove('on'); undoFn = null; }, 5000);
+}
+$('undo').onclick = () => {
+  if (undoFn) undoFn();
+  undoFn = null;
+  $('toast').classList.remove('on');
+};
+
+function remove(id) {
+  const i = state.tasks.findIndex(x => x.id === id); if (i < 0) return;
+  const [t] = state.tasks.splice(i, 1);
+  save(); render();
+  toast('Deleted', () => { state.tasks.splice(i, 0, t); save(); render(); });
+}
+
+function complete(id, btn) {
+  const i = state.tasks.findIndex(x => x.id === id); if (i < 0) return;
+  const t = state.tasks[i];
+  const now = Date.now();
+  const pos = placeStar(now, t.text);
+  const star = { id: t.id, text: t.text, created: t.created, done: now, x: pos.x, y: pos.y };
+  const r = btn.getBoundingClientRect();
+  flights.push({ star, fx: r.left + r.width / 2, fy: r.top + r.height / 2, t0: performance.now() });
+  starBorn.set(star.id, performance.now() + FLIGHT_MS);
+  state.stars.push(star);
+  state.tasks.splice(i, 1);
+  save();
+  const li = btn.closest('li');
+  li.classList.add('leaving');
+  setTimeout(render, 300);
+  completeSound(t.text);
+  toast('Finished — it’s in your sky', () => {
+    state.stars = state.stars.filter(s => s.id !== star.id);
+    for (let k = flights.length - 1; k >= 0; k--) if (flights[k].star === star) flights.splice(k, 1);
+    state.tasks.splice(i, 0, t);
+    save(); render();
+  });
+}
+
+$('form').onsubmit = e => { e.preventDefault(); add(input.value); input.value = ''; };
+$('mute').onclick = () => { state.muted = !state.muted; save(); render(); if (!state.muted) tick(); };
+const lookUp = on => {
+  document.body.classList.toggle('looking', on);
+  if (on) document.activeElement && document.activeElement.blur();
+  else setTimeout(() => input.focus({ preventScroll: true }), 300);
+};
+$('lookUp').onclick = () => lookUp(true);
+$('lookDown').onclick = () => lookUp(false);
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (e.key === 'Escape' && document.body.classList.contains('looking')) { lookUp(false); return; }
+  if (typing) return;
+  if (e.key === '/') { e.preventDefault(); lookUp(false); input.focus(); }
+  if (e.key === 'l' || e.key === 'L') lookUp(!document.body.classList.contains('looking'));
+});
+
+// ---------------------------------------------------------------------------
+// The sky
+// ---------------------------------------------------------------------------
+const cv = $('sky'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let band = null;          // pre-rendered milky river along the lineage
+const dust = [];          // background stars with no meaning but company
+const flights = [];
+const starBorn = new Map();
+const FLIGHT_MS = 1100;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+{
+  const r = rng(98);
+  for (let i = 0; i < 420; i++) dust.push({ x: r(), y: r(), s: 0.3 + r() * r() * 1.1, a: 0.12 + r() * 0.35, p: r() * 7, f: 0.3 + r() * 1.2 });
+}
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // the river of the lineage
+  band = document.createElement('canvas');
+  band.width = Math.max(1, Math.ceil(W / 2)); band.height = Math.max(1, Math.ceil(H / 2));
+  const b = band.getContext('2d');
+  const r = rng(7);
+  for (let i = 0; i < 260; i++) {
+    const t = r() * 1.0;
+    const p = pathPoint(t);
+    const x = (p.x + (r() - 0.5) * 0.06) * band.width;
+    const y = (p.y + (r() - 0.5) * 0.08) * band.height;
+    const rad = (0.04 + r() * 0.07) * Math.min(band.width, band.height);
+    const g = b.createRadialGradient(x, y, 0, x, y, rad);
+    const warm = t > 0.88 ? '140,170,150' : '120,128,220';
+    g.addColorStop(0, 'rgba(' + warm + ',0.024)');
+    g.addColorStop(1, 'rgba(' + warm + ',0)');
+    b.fillStyle = g;
+    b.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+}
+addEventListener('resize', resize);
+resize();
+
+const sx = x => x * W, sy = y => y * H;
+
+function skyGradient() {
+  // A dark sky that still keeps your hours: slightly bluer by day, warm at the edges of it.
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const day = clamp(Math.sin((h - 6) / 12 * Math.PI), 0, 1);
+  const twilight = Math.max(0, 1 - Math.min(Math.abs(h - 6.5), Math.abs(h - 18.5)) / 1.5);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  const top = [13 + day * 8, 13 + day * 14, 31 + day * 26];
+  const bot = [26 + twilight * 30, 26 + twilight * 12, 46 - twilight * 6];
+  g.addColorStop(0, 'rgb(' + top.map(Math.round) + ')');
+  g.addColorStop(1, 'rgb(' + bot.map(Math.round) + ')');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function glow(x, y, r, rgb, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
+  g.addColorStop(1, 'rgba(' + rgb + ',0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function dotAt(x, y, r, color) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+}
+
+let hover = null, selected = null;
+let mouse = { x: -1e4, y: -1e4 };
+
+function visibleStars(now) {
+  return state.stars.filter(s => (starBorn.get(s.id) || 0) <= now);
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);   // scheduled first, so one bad frame can't stop the sky
+  if (cv.width < 2 && innerWidth > 1) resize();
+  const looking = document.body.classList.contains('looking');
+  const sec = now / 1000;
+  skyGradient();
+  if (band) ctx.drawImage(band, 0, 0, W, H);
+
+  for (const d of dust) {
+    const a = d.a * (reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(sec * d.f + d.p));
+    dotAt(sx(d.x), sy(d.y), d.s, 'rgba(220,225,255,' + a.toFixed(3) + ')');
+  }
+
+  // Lineage
+  const hoverAnc = hover && hover.kind === 'anc' ? hover.item : null;
+  if (hoverAnc && !hoverAnc.home) {
+    // light up the thread of what came just before and after
+    ctx.lineWidth = 1;
+    const i = hoverAnc.n - 1;
+    const seq = [ancestors[i - 2], ancestors[i - 1], hoverAnc, ancestors[i + 1] || HOME, ancestors[i + 2] || (ancestors[i + 1] ? HOME : null)].filter(Boolean);
+    for (let k = 0; k < seq.length - 1; k++) {
+      const near = seq[k] === hoverAnc || seq[k + 1] === hoverAnc;
+      ctx.strokeStyle = 'rgba(160,165,230,' + (near ? 0.35 : 0.14) + ')';
+      ctx.beginPath(); ctx.moveTo(sx(seq[k].x), sy(seq[k].y)); ctx.lineTo(sx(seq[k + 1].x), sy(seq[k + 1].y)); ctx.stroke();
+    }
+  }
+  for (const a of ancestors) {
+    const x = sx(a.x), y = sy(a.y);
+    const tw = reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(sec * 0.7 + a.phase);
+    const hot = a === hoverAnc;
+    const base = (a.fav ? 0.62 : 0.42) * tw;
+    const rgb = a.color.join(',');
+    if (a.fav || hot) glow(x, y, hot ? 16 : 7, rgb, hot ? 0.35 : 0.12);
+    dotAt(x, y, (a.fav ? 1.7 : 1.2) * (hot ? 1.6 : 1), 'rgba(' + rgb + ',' + (hot ? 1 : base).toFixed(3) + ')');
+  }
+  // 098 — here, now, home
+  {
+    const x = sx(HOME.x), y = sy(HOME.y);
+    const pulse = reduceMotion ? 0.7 : 0.55 + 0.45 * Math.sin(sec * 1.3);
+    glow(x, y, 14 + pulse * 8, '124,131,255', 0.28 + pulse * 0.12);
+    dotAt(x, y, 2.2, 'rgba(235,236,255,0.95)');
+  }
+
+  // Your constellations
+  const stars = visibleStars(now);
+  const today = dayKey(Date.now());
+  const byDay = new Map();
+  for (const s of stars) { const k = dayKey(s.done); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(s); }
+  const hoverStar = hover && hover.kind === 'star' ? hover.item : null;
+  const hoverDay = hoverStar ? dayKey(hoverStar.done) : null;
+  for (const [k, list] of byDay) {
+    const isToday = k === today, isHot = k === hoverDay;
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i];
+      const born = starBorn.get(b.id) || 0;
+      const p = ease(clamp((now - born) / 700, 0, 1));
+      const x1 = sx(a.x), y1 = sy(a.y);
+      const x2 = x1 + (sx(b.x) - x1) * p, y2 = y1 + (sy(b.y) - y1) * p;
+      ctx.strokeStyle = 'rgba(124,131,255,' + (isHot ? 0.75 : isToday ? 0.5 : 0.22) + ')';
+      ctx.lineWidth = isHot ? 1.4 : 1;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    if (looking || isHot) {
+      ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(170,175,230,' + (isHot ? 0.8 : 0.4) + ')';
+      const f = list[0];
+      ctx.fillText(isToday ? 'today' : fmtDay(f.done), sx(f.x) + 9, sy(f.y) - 9);
+    }
+  }
+  for (const s of stars) {
+    const x = sx(s.x), y = sy(s.y);
+    const born = starBorn.get(s.id) || 0;
+    const age = now - born;
+    const ph = hash(s.id) % 628 / 100;
+    const tw = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(sec * 1.1 + ph);
+    const hot = s === hoverStar;
+    const size = 1.8 + Math.min(s.text.length, 60) / 60;
+    if (age < 1600) {
+      // ignition: a ring that opens and fades
+      const p = age / 1600;
+      ctx.strokeStyle = 'rgba(200,204,255,' + (0.6 * (1 - p)).toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x, y, 4 + p * 34, 0, Math.PI * 2); ctx.stroke();
+      glow(x, y, 30 * (1 - p) + 12, '124,131,255', 0.5 * (1 - p) + 0.2);
+    }
+    glow(x, y, hot ? 22 : 13, '124,131,255', (hot ? 0.5 : 0.3) * tw);
+    dotAt(x, y, size * (hot ? 1.35 : 1), 'rgba(240,241,255,' + (0.92 * tw).toFixed(3) + ')');
+  }
+
+  // Things on their way up
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const f = flights[i];
+    const p = (now - f.t0) / FLIGHT_MS;
+    if (p >= 1) { flights.splice(i, 1); continue; }
+    const e = ease(p);
+    const tx = sx(f.star.x), ty = sy(f.star.y);
+    // arc upward, like something released
+    const cx = (f.fx + tx) / 2, cy = Math.min(f.fy, ty) - 120;
+    const bez = q => [
+      (1 - q) * (1 - q) * f.fx + 2 * (1 - q) * q * cx + q * q * tx,
+      (1 - q) * (1 - q) * f.fy + 2 * (1 - q) * q * cy + q * q * ty,
+    ];
+    for (let k = 8; k >= 0; k--) {
+      const q = Math.max(0, e - k * 0.025);
+      const [x, y] = bez(q);
+      dotAt(x, y, 2.4 * (1 - k / 9), 'rgba(200,204,255,' + (0.7 * (1 - k / 9)).toFixed(3) + ')');
+    }
+    const [x, y] = bez(e);
+    glow(x, y, 18, '124,131,255', 0.5);
+  }
+}
+requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------------------
+// Hover, tooltips, visiting
+// ---------------------------------------------------------------------------
+const tip = $('tip');
+function pick(x, y) {
+  let best = null, bd = 14;
+  const now = performance.now();
+  for (const s of visibleStars(now)) {
+    const d = Math.hypot(sx(s.x) - x, sy(s.y) - y);
+    if (d < bd) { bd = d; best = { kind: 'star', item: s }; }
+  }
+  if (best) return best;
+  bd = 11;
+  for (const a of [...ancestors, HOME]) {
+    const d = Math.hypot(sx(a.x) - x, sy(a.y) - y);
+    if (d < bd) { bd = d; best = { kind: 'anc', item: a }; }
+  }
+  return best;
+}
+function showTip(h, x, y) {
+  if (!h) { tip.classList.remove('on'); return; }
+  if (h.kind === 'star') {
+    const s = h.item;
+    const waited = daysBetween(s.created, s.done);
+    tip.innerHTML = '“' + esc(s.text) + '”<div class="s">finished ' + fmtDay(s.done) + ', ' + fmtTime(s.done) +
+      (waited > 0 ? ' · waited ' + waited + (waited === 1 ? ' day' : ' days') : '') + '</div>';
+  } else if (h.item.home) {
+    tip.innerHTML = '<span class="n">098</span>Homecoming<div class="s">you are here</div>';
+  } else {
+    const a = h.item;
+    tip.innerHTML = '<span class="n">' + String(a.n).padStart(3, '0') + '</span>' + esc(a.name) +
+      '<div class="s">' + a.era + ' · ' + (touchMode ? 'tap again to visit' : 'click to visit') + '</div>';
+  }
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = clamp(x + 14, 8, W - tw - 8) + 'px';
+  tip.style.top = clamp(y + 14 + th > H - 8 ? y - th - 14 : y + 14, 8, H - th - 8) + 'px';
+  tip.classList.add('on');
+}
+let touchMode = false;
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  touchMode = false;
+  hover = pick(e.clientX, e.clientY);
+  cv.style.cursor = hover && hover.kind === 'anc' && !hover.item.home ? 'pointer' : 'default';
+  showTip(hover, e.clientX, e.clientY);
+});
+cv.addEventListener('pointerleave', () => { hover = null; showTip(null); });
+cv.addEventListener('pointerdown', e => {
+  const h = pick(e.clientX, e.clientY);
+  if (e.pointerType !== 'mouse') {
+    touchMode = true;
+    if (h && h.kind === 'anc' && !h.item.home && selected === h.item) { visit(h.item); return; }
+    selected = h ? h.item : null;
+    hover = h;
+    showTip(h, e.clientX, e.clientY);
+    return;
+  }
+  if (h && h.kind === 'anc' && !h.item.home) visit(h.item);
+});
+function visit(a) { location.href = '../' + String(a.n).padStart(3, '0') + '/'; }
+
+// ---------------------------------------------------------------------------
+render();
+if (matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });
+setInterval(renderStatus, 60000);
+})();
+</script>
+</body>
+</html>

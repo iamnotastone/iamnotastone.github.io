@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evolving 102 — First Words</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #1a1a2e; --card: #16213e; --accent: #7c83ff; --dim: #6c6f92; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: #e6e6f0; font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .top {
+    display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px 0;
+    font-size: 0.72rem; letter-spacing: 0.18rem; text-transform: uppercase; color: var(--dim);
+  }
+  .top a { color: var(--dim); text-decoration: none; }
+  .top a:hover { color: var(--accent); }
+  #intro { padding: 8px 20px 10px; color: #9a9dc4; font-size: 0.88rem; line-height: 1.5; max-width: 980px; }
+  #intro b { color: #c6c9ff; font-weight: 600; }
+
+  main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 0 14px 12px; }
+  #fieldWrap { position: relative; flex: 1; min-width: 0; border-radius: 14px; overflow: hidden; background: #171a33; border: 1px solid rgba(124,131,255,0.12); }
+  #field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  aside {
+    width: 310px; flex-shrink: 0; overflow-y: auto; background: var(--card); border-radius: 14px;
+    border: 1px solid rgba(124,131,255,0.12); padding: 14px 14px 12px;
+    scrollbar-width: thin; scrollbar-color: #2b2f55 transparent;
+  }
+  h2 { font-size: 0.7rem; letter-spacing: 0.16rem; text-transform: uppercase; color: var(--dim); font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  h2 span { color: #c6c9ff; letter-spacing: 0.05rem; }
+  .entry { display: grid; grid-template-columns: 26px 1fr; gap: 2px 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(124,131,255,0.07); }
+  .entry canvas { width: 22px; height: 22px; grid-row: span 2; }
+  .entry .w { font-family: Georgia, serif; font-size: 1.15rem; color: #f0f0fa; display: flex; justify-content: space-between; align-items: baseline; }
+  .entry .w small { font-family: 'Segoe UI', sans-serif; font-size: 0.7rem; color: var(--dim); }
+  .entry .w.none { color: #4e5175; font-style: italic; font-size: 0.95rem; }
+  .bar { display: flex; height: 5px; border-radius: 3px; overflow: hidden; background: #0f1226; }
+  .bar i { display: block; height: 100%; transition: width 0.4s ease; }
+  #feed { list-style: none; margin-top: 14px; font-size: 0.8rem; line-height: 1.45; color: #9a9dc4; }
+  #feed li { padding: 5px 0; border-bottom: 1px solid rgba(124,131,255,0.06); animation: in 0.5s ease; }
+  #feed li:first-child { color: #dfe0ff; }
+  #feed q { font-family: Georgia, serif; color: #fff; quotes: '\201C' '\201D'; }
+  @keyframes in { from { opacity: 0; transform: translateY(-4px); } }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 14px 12px; font-size: 0.78rem; }
+  .controls button {
+    background: rgba(124, 131, 255, 0.1); color: #c6c9ff; border: 1px solid rgba(124, 131, 255, 0.25);
+    border-radius: 999px; padding: 5px 13px; font: inherit; cursor: pointer; transition: all 0.2s;
+  }
+  .controls button:hover { background: rgba(124, 131, 255, 0.24); color: #fff; }
+  .controls button.on { background: rgba(124, 131, 255, 0.35); color: #fff; border-color: var(--accent); }
+  .controls .sep { width: 1px; background: rgba(124,131,255,0.2); margin: 2px 4px; }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; height: auto; }
+    main { flex-direction: column; }
+    #fieldWrap { height: 58vh; flex: none; }
+    aside { width: auto; max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><a href="../">&larr; Evolving</a><span>102 &middot; First Words</span></div>
+<p id="intro">Sixteen creatures, five things, <b>no words</b>. When two meet, one names a thing. If the listener doesn&rsquo;t know that word, it learns it. If it does, they both forget every other word for that thing. Nobody is in charge. <b>Watch a language form.</b> Hover a creature to see what it knows.</p>
+<main>
+  <div id="fieldWrap"><canvas id="field"></canvas></div>
+  <aside>
+    <h2>Their language <span id="consensus"></span></h2>
+    <div id="dict"></div>
+    <ul id="feed"></ul>
+  </aside>
+</main>
+<div class="controls">
+  <button data-speed="1" class="on" type="button">1&times;</button>
+  <button data-speed="4" type="button">4&times;</button>
+  <button data-speed="16" type="button">16&times;</button>
+  <span class="sep"></span>
+  <button id="wall" type="button">Build a wall</button>
+  <button id="newcomer" type="button">+ Newcomer</button>
+  <button id="thing" type="button">+ New thing</button>
+  <span class="sep"></span>
+  <button id="sound" type="button">Sound off</button>
+  <button id="restart" type="button">Start over</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------------------
+// The world: things worth naming
+// ---------------------------------------------------------------------------
+const THINGS = [
+  { shape: 'circle',   color: '#ff6b6b', name: 'the red circle' },
+  { shape: 'triangle', color: '#4dabf7', name: 'the blue triangle' },
+  { shape: 'square',   color: '#69db7c', name: 'the green square' },
+  { shape: 'star',     color: '#ffd43b', name: 'the yellow star' },
+  { shape: 'moon',     color: '#b197fc', name: 'the violet moon' },
+  { shape: 'drop',     color: '#ff922b', name: 'the orange drop' },
+  { shape: 'diamond',  color: '#63e6be', name: 'the teal diamond' },
+  { shape: 'ring',     color: '#f783ac', name: 'the pink ring' },
+  { shape: 'cross',    color: '#e9ecef', name: 'the white cross' },
+];
+
+function drawThing(ctx, i, x, y, r) {
+  const t = THINGS[i];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = t.color; ctx.strokeStyle = t.color; ctx.lineWidth = Math.max(1.5, r * 0.35);
+  ctx.beginPath();
+  switch (t.shape) {
+    case 'circle': ctx.arc(0, 0, r, 0, 7); ctx.fill(); break;
+    case 'triangle': ctx.moveTo(0, -r); ctx.lineTo(r * 0.95, r * 0.8); ctx.lineTo(-r * 0.95, r * 0.8); ctx.closePath(); ctx.fill(); break;
+    case 'square': ctx.rect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); ctx.fill(); break;
+    case 'star':
+      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill(); break;
+    case 'moon':
+      ctx.arc(0, 0, r, 0.6, Math.PI * 2 - 0.6); ctx.arc(r * 0.55, 0, r * 0.75, Math.PI * 2 - 1.2, 1.2, true); ctx.closePath(); ctx.fill(); break;
+    case 'drop':
+      ctx.moveTo(0, -r * 1.1); ctx.quadraticCurveTo(r * 1.1, r * 0.2, 0, r); ctx.quadraticCurveTo(-r * 1.1, r * 0.2, 0, -r * 1.1); ctx.fill(); break;
+    case 'diamond': ctx.moveTo(0, -r); ctx.lineTo(r * 0.75, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.75, 0); ctx.closePath(); ctx.fill(); break;
+    case 'ring': ctx.arc(0, 0, r * 0.75, 0, 7); ctx.stroke(); break;
+    case 'cross': ctx.moveTo(-r * 0.8, 0); ctx.lineTo(r * 0.8, 0); ctx.moveTo(0, -r * 0.8); ctx.lineTo(0, r * 0.8); ctx.stroke(); break;
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// Words: made of syllables, invented on the spot
+// ---------------------------------------------------------------------------
+const CONS = 'ktmnslrvpbdh';
+const VOWS = 'aeiou';
+const pick = s => s[Math.floor(Math.random() * s.length)];
+function invent() {
+  const n = Math.random() < 0.7 ? 2 : 3;
+  let w = '';
+  for (let i = 0; i < n; i++) w += pick(CONS) + pick(VOWS);
+  if (Math.random() < 0.15) w += 'n';
+  return w;
+}
+function hashStr(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+const wordColor = w => 'hsl(' + (hashStr(w) % 360) + ',62%,62%)';
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const KEY = 'todooo-102';
+let state;
+function fresh() {
+  return { things: 5, agents: [], wall: false, events: [], agreed: {}, named: {}, games: 0, dialects: {} };
+}
+function makeAgent(x, y) {
+  return {
+    x, y, vx: 0, vy: 0, heading: Math.random() * Math.PI * 2,
+    hue: 200 + Math.random() * 120, pitch: 0.8 + Math.random() * 0.5,
+    vocab: {}, busy: false, cool: Math.random() * 2, bob: Math.random() * 6, born: 0,
+  };
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.agents) && s.agents.length) {
+      const st = Object.assign(fresh(), s);
+      st.agents = s.agents.map(a => Object.assign(makeAgent(a.x, a.y), { hue: a.hue, pitch: a.pitch, vocab: a.vocab || {} }));
+      return st;
+    }
+  } catch (e) { /* fresh */ }
+  return null;
+}
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      things: state.things, wall: state.wall, events: state.events.slice(0, 12), agreed: state.agreed,
+      named: state.named, games: state.games, dialects: state.dialects,
+      agents: state.agents.map(a => ({ x: Math.round(a.x), y: Math.round(a.y), hue: a.hue, pitch: a.pitch, vocab: a.vocab })),
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+// ---------------------------------------------------------------------------
+// Field
+// ---------------------------------------------------------------------------
+const cv = document.getElementById('field'), ctx = cv.getContext('2d');
+let W = 1, H = 1, DPR = 1;
+function resize() {
+  const r = cv.getBoundingClientRect();
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = Math.max(1, r.width); H = Math.max(1, r.height);
+  cv.width = W * DPR; cv.height = H * DPR;
+  if (state) for (const a of state.agents) { a.x = clamp(a.x, 20, W - 20); a.y = clamp(a.y, 30, H - 20); }
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+addEventListener('resize', resize);
+resize();
+
+state = load();
+if (!state) {
+  state = fresh();
+  for (let i = 0; i < 16; i++) state.agents.push(makeAgent(40 + Math.random() * (W - 80), 50 + Math.random() * (H - 90)));
+}
+const R = 13;
+const wallX = () => W / 2;
+const side = a => (a.x < wallX() ? 0 : 1);
+
+// ---------------------------------------------------------------------------
+// Talking: the naming game
+// ---------------------------------------------------------------------------
+let talks = [];
+let simTime = 0;
+
+function startTalk(a, b) {
+  const [sp, li] = Math.random() < 0.5 ? [a, b] : [b, a];
+  const obj = Math.floor(Math.random() * state.things);
+  const words = sp.vocab[obj] || (sp.vocab[obj] = []);
+  let invented = false;
+  if (!words.length) { words.push(invent()); invented = true; }
+  const word = words[Math.floor(Math.random() * words.length)];
+  sp.busy = li.busy = true;
+  talks.push({ sp, li, obj, word, t: 0, resolved: false, ok: false });
+  voice(word, sp.pitch, sp.x);
+  if (invented && !state.named[obj]) {
+    state.named[obj] = word;
+    event('Someone named ' + THINGS[obj].name + ' <q>' + word + '</q>. The first word for it.');
+  }
+}
+
+function resolve(tk) {
+  const { sp, li, obj, word } = tk;
+  const lw = li.vocab[obj] || (li.vocab[obj] = []);
+  state.games++;
+  if (lw.includes(word)) {
+    sp.vocab[obj] = [word];
+    li.vocab[obj] = [word];
+    tk.ok = true;
+    voice(word, li.pitch, li.x, 0.9);
+  } else {
+    lw.push(word);
+    tk.ok = false;
+    puzzled(li.pitch, li.x);
+  }
+}
+
+function updateTalks(dt) {
+  for (let i = talks.length - 1; i >= 0; i--) {
+    const tk = talks[i];
+    tk.t += dt;
+    if (!tk.resolved && tk.t > 1.0) { tk.resolved = true; resolve(tk); }
+    if (tk.t > 2.0) {
+      tk.sp.busy = tk.li.busy = false;
+      tk.sp.cool = 1.2 + Math.random() * 1.8;
+      tk.li.cool = 1.2 + Math.random() * 1.8;
+      talks.splice(i, 1);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Movement
+// ---------------------------------------------------------------------------
+function step(dt) {
+  simTime += dt;
+  updateTalks(dt);
+  const A = state.agents;
+  for (const a of A) {
+    a.cool -= dt;
+    if (a.busy) { a.vx *= 0.8; a.vy *= 0.8; continue; }
+    a.heading += (Math.random() - 0.5) * 2.4 * dt;
+    const sp = 26;
+    a.vx += (Math.cos(a.heading) * sp - a.vx) * Math.min(1, dt * 2);
+    a.vy += (Math.sin(a.heading) * sp - a.vy) * Math.min(1, dt * 2);
+  }
+  // personal space
+  for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+    const a = A[i], b = A[j];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    if (d < R * 2.6) {
+      const push = (R * 2.6 - d) * 0.5;
+      a.x -= dx / d * push * 0.5; a.y -= dy / d * push * 0.5;
+      b.x += dx / d * push * 0.5; b.y += dy / d * push * 0.5;
+    }
+  }
+  for (const a of A) {
+    a.x += a.vx * dt; a.y += a.vy * dt;
+    if (a.x < R + 4) { a.x = R + 4; a.heading = Math.PI - a.heading; }
+    if (a.x > W - R - 4) { a.x = W - R - 4; a.heading = Math.PI - a.heading; }
+    if (a.y < R + 34) { a.y = R + 34; a.heading = -a.heading; }
+    if (a.y > H - R - 4) { a.y = H - R - 4; a.heading = -a.heading; }
+    if (state.wall) {
+      const wx = wallX(), s = a.prevSide ?? side(a);
+      if (s === 0 && a.x > wx - R - 3) { a.x = wx - R - 3; a.heading = Math.PI - a.heading; }
+      if (s === 1 && a.x < wx + R + 3) { a.x = wx + R + 3; a.heading = Math.PI - a.heading; }
+      a.prevSide = s;
+    } else a.prevSide = undefined;
+  }
+  // meetings
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i];
+    if (a.busy || a.cool > 0) continue;
+    let best = null, bd = 64;
+    for (let j = 0; j < A.length; j++) {
+      const b = A[j];
+      if (b === a || b.busy || b.cool > 0) continue;
+      if (state.wall && side(a) !== side(b)) continue;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < bd) { bd = d; best = b; }
+    }
+    if (best) startTalk(a, best);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reading the language: who calls what by which word
+// ---------------------------------------------------------------------------
+function shares(obj, agents = state.agents) {
+  const m = new Map();
+  let total = 0;
+  for (const a of agents) {
+    const ws = a.vocab[obj];
+    if (!ws || !ws.length) continue;
+    for (const w of ws) m.set(w, (m.get(w) || 0) + 1 / ws.length);
+    total++;
+  }
+  const list = [...m.entries()].map(([w, n]) => ({ w, n: n / Math.max(1, agents.length) })).sort((x, y) => y.n - x.n);
+  return { list, knowers: total };
+}
+function settledWord(obj, agents) {
+  if (!agents.length) return null;
+  const w0 = agents[0].vocab[obj];
+  if (!w0 || w0.length !== 1) return null;
+  for (const a of agents) { const v = a.vocab[obj]; if (!v || v.length !== 1 || v[0] !== w0[0]) return null; }
+  return w0[0];
+}
+
+function checkMilestones() {
+  const A = state.agents;
+  for (let o = 0; o < state.things; o++) {
+    const w = settledWord(o, A);
+    if (w && state.agreed[o] !== w) {
+      const before = state.agreed[o];
+      state.agreed[o] = w;
+      event(before
+        ? 'The word for ' + THINGS[o].name + ' is now <q>' + w + '</q>. It used to be <q>' + before + '</q>.'
+        : 'Everyone now calls ' + THINGS[o].name + ' <q>' + w + '</q>.');
+      chord();
+    }
+    if (state.wall) {
+      const west = A.filter(a => side(a) === 0), east = A.filter(a => side(a) === 1);
+      const ww = settledWord(o, west), ew = settledWord(o, east);
+      const key = ww + '|' + ew;
+      if (ww && ew && ww !== ew && state.dialects[o] !== key) {
+        state.dialects[o] = key;
+        event('Two dialects: the west says <q>' + ww + '</q>, the east says <q>' + ew + '</q> for ' + THINGS[o].name + '.');
+      }
+    }
+  }
+}
+
+function event(html) {
+  state.events.unshift(html);
+  state.events = state.events.slice(0, 12);
+  renderFeed();
+}
+
+// ---------------------------------------------------------------------------
+// Panel
+// ---------------------------------------------------------------------------
+const dictEl = document.getElementById('dict'), feedEl = document.getElementById('feed');
+let rows = [];
+function buildDict() {
+  dictEl.innerHTML = '';
+  rows = [];
+  for (let o = 0; o < state.things; o++) {
+    const row = document.createElement('div');
+    row.className = 'entry';
+    const ic = document.createElement('canvas');
+    ic.width = 44; ic.height = 44;
+    const ix = ic.getContext('2d'); ix.scale(2, 2);
+    drawThing(ix, o, 11, 11, 8);
+    ic.title = THINGS[o].name;
+    const w = document.createElement('div'); w.className = 'w';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    row.append(ic, w, bar);
+    dictEl.appendChild(row);
+    rows.push({ w, bar });
+  }
+}
+function renderDict() {
+  let agreeSum = 0;
+  for (let o = 0; o < state.things; o++) {
+    const { list } = shares(o);
+    const r = rows[o];
+    if (!list.length) {
+      r.w.className = 'w none'; r.w.textContent = 'no word yet';
+      r.bar.innerHTML = '';
+      continue;
+    }
+    r.w.className = 'w';
+    const top = list[0];
+    agreeSum += top.n;
+    const settled = settledWord(o, state.agents);
+    r.w.innerHTML = '';
+    const word = document.createElement('span'); word.textContent = top.w;
+    const meta = document.createElement('small');
+    meta.textContent = settled ? 'everyone' : list.length === 1 ? 'spreading' : list.length + ' words in use';
+    r.w.append(word, meta);
+    r.bar.innerHTML = list.slice(0, 8).map(x => '<i style="width:' + (x.n * 100).toFixed(1) + '%;background:' + wordColor(x.w) + '"></i>').join('');
+  }
+  document.getElementById('consensus').textContent = Math.round(agreeSum / state.things * 100) + '% agree';
+}
+function renderFeed() {
+  feedEl.innerHTML = state.events.slice(0, 7).map(e => '<li>' + e + '</li>').join('');
+}
+
+// ---------------------------------------------------------------------------
+// Voices: each syllable a little tone, each creature its own pitch
+// ---------------------------------------------------------------------------
+let ac = null, soundOn = false;
+const VOWEL_PITCH = { a: 0, e: 4, i: 7, o: -3, u: -5 };
+function audio() {
+  if (!soundOn) return null;
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  } catch (e) { return null; }
+}
+function blip(a, f, t, dur, gain, pan, type = 'triangle') {
+  const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  lp.type = 'lowpass'; lp.frequency.value = 1800;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); lp.connect(g);
+  let out = g;
+  if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+  out.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function voice(word, pitch, x, speedMul = 1) {
+  const a = audio(); if (!a || speed > 4) return;
+  const syl = word.match(/[^aeiou]*[aeiou]n?/g) || [word];
+  const base = 260 * pitch, pan = clamp(x / W * 1.6 - 0.8, -0.8, 0.8);
+  let t = a.currentTime + 0.01;
+  syl.forEach((s, i) => {
+    const v = s.match(/[aeiou]/)[0];
+    const f = base * Math.pow(2, (VOWEL_PITCH[v] - i * 0.5) / 12);
+    blip(a, f, t, 0.11, 0.045, pan);
+    t += 0.13 * speedMul;
+  });
+}
+function puzzled(pitch, x) {
+  const a = audio(); if (!a || speed > 4) return;
+  const t = a.currentTime + 0.01;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(240 * pitch, t);
+  o.frequency.exponentialRampToValueAtTime(420 * pitch, t + 0.22);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.035, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.3);
+}
+function chord() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + 0.02;
+  [0, 4, 7, 12].forEach((s, i) => blip(a, 330 * Math.pow(2, s / 12), t + i * 0.07, 1.4, 0.03, 0, 'sine'));
+}
+
+// ---------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------
+let hover = null;
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function bubble(x, y, obj, text, style) {
+  ctx.font = '600 13px Georgia, serif';
+  const tw = ctx.measureText(text).width;
+  const icon = obj != null ? 18 : 0;
+  const w = tw + icon + 16, h = 24;
+  const bx = clamp(x - w / 2, 4, W - w - 4), by = Math.max(4, y - R - h - 10);
+  ctx.fillStyle = style === 'ok' ? 'rgba(40, 80, 60, 0.95)' : style === 'miss' ? 'rgba(45, 45, 72, 0.95)' : 'rgba(236, 236, 250, 0.96)';
+  roundRect(bx, by, w, h, 8); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(clamp(x, bx + 8, bx + w - 8) - 5, by + h); ctx.lineTo(clamp(x, bx + 8, bx + w - 8) + 5, by + h); ctx.lineTo(x, by + h + 6); ctx.closePath(); ctx.fill();
+  if (obj != null) drawThing(ctx, obj, bx + 8 + 7, by + h / 2, 6.5);
+  ctx.fillStyle = style === 'ok' ? '#b8f5cc' : style === 'miss' ? '#b7b9dc' : '#1a1a2e';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + 8 + icon, by + h / 2 + 1);
+}
+
+function render(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // the things they talk about, along the top
+  const n = state.things, gap = Math.min(54, (W - 40) / n);
+  for (let o = 0; o < n; o++) {
+    const x = W / 2 + (o - (n - 1) / 2) * gap;
+    ctx.globalAlpha = 0.9;
+    drawThing(ctx, o, x, 18, 7);
+    ctx.globalAlpha = 1;
+  }
+
+  if (state.wall) {
+    const x = wallX();
+    ctx.strokeStyle = 'rgba(124,131,255,0.35)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([2, 7]);
+    ctx.beginPath(); ctx.moveTo(x, 34); ctx.lineTo(x, H - 6); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '10px "Segoe UI", sans-serif'; ctx.fillStyle = 'rgba(124,131,255,0.45)';
+    ctx.textAlign = 'center';
+    ctx.fillText('WEST', x / 2, H - 10); ctx.fillText('EAST', x + x / 2, H - 10);
+    ctx.textAlign = 'left';
+  }
+
+  // threads between those talking
+  for (const tk of talks) {
+    ctx.strokeStyle = tk.resolved ? (tk.ok ? 'rgba(120, 230, 160, 0.35)' : 'rgba(150, 150, 200, 0.2)') : 'rgba(220, 222, 255, 0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(tk.sp.x, tk.sp.y); ctx.lineTo(tk.li.x, tk.li.y); ctx.stroke();
+  }
+
+  const sec = now / 1000;
+  for (const a of state.agents) {
+    const bob = Math.sin(sec * 3 + a.bob) * (a.busy ? 0.4 : 1.2);
+    const y = a.y + bob;
+    const hot = a === hover;
+    const g = ctx.createRadialGradient(a.x - 4, y - 5, 2, a.x, y, R);
+    g.addColorStop(0, 'hsl(' + a.hue + ',70%,74%)');
+    g.addColorStop(1, 'hsl(' + a.hue + ',55%,52%)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(a.x, y, R * (hot ? 1.12 : 1), 0, 7); ctx.fill();
+    if (hot) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    // eyes look where they're going, or at whoever they're talking to
+    let lx = Math.cos(a.heading), ly = Math.sin(a.heading);
+    const tk = talks.find(t => t.sp === a || t.li === a);
+    if (tk) { const o = tk.sp === a ? tk.li : tk.sp; const d = Math.hypot(o.x - a.x, o.y - a.y) || 1; lx = (o.x - a.x) / d; ly = (o.y - a.y) / d; }
+    const blink = (sec + a.bob) % 4 < 0.12;
+    for (const s of [-1, 1]) {
+      const ex = a.x + s * 4.5 + lx * 2, ey = y - 2 + ly * 2;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(ex, ey, 3.3, blink ? 0.6 : 3.6, 0, 0, 7); ctx.fill();
+      if (!blink) { ctx.fillStyle = '#1a1a2e'; ctx.beginPath(); ctx.arc(ex + lx * 1.3, ey + ly * 1.3, 1.6, 0, 7); ctx.fill(); }
+    }
+    // a newcomer wears a small spark for a while
+    if (a.born && simTime - a.born < 20) {
+      ctx.fillStyle = 'rgba(255, 230, 150,' + (0.8 * (1 - (simTime - a.born) / 20)) + ')';
+      ctx.beginPath(); ctx.arc(a.x + R * 0.8, y - R * 0.8, 2.6, 0, 7); ctx.fill();
+    }
+  }
+
+  // speech
+  for (const tk of talks) {
+    if (tk.t < 1.6) bubble(tk.sp.x, tk.sp.y, tk.obj, tk.word, 'say');
+    if (tk.resolved) bubble(tk.li.x, tk.li.y, tk.ok ? tk.obj : null, tk.ok ? '✓ ' + tk.word : tk.word + '?', tk.ok ? 'ok' : 'miss');
+  }
+
+  if (hover) drawMind(hover);
+}
+
+// what one creature knows
+function drawMind(a) {
+  const lines = [];
+  for (let o = 0; o < state.things; o++) lines.push({ o, ws: a.vocab[o] || [] });
+  ctx.font = '13px Georgia, serif';
+  const textW = Math.max(90, ...lines.map(l => ctx.measureText(l.ws.length ? l.ws.join(' / ') : '—').width));
+  const w = textW + 44, h = lines.length * 20 + 30;
+  let x = a.x + R + 10, y = a.y - h / 2;
+  if (x + w > W - 6) x = a.x - R - 10 - w;
+  y = clamp(y, 34, H - h - 6);
+  ctx.fillStyle = 'rgba(16, 20, 44, 0.95)';
+  ctx.strokeStyle = 'rgba(124,131,255,0.35)'; ctx.lineWidth = 1;
+  roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+  ctx.font = '10px "Segoe UI", sans-serif'; ctx.fillStyle = 'rgba(154,157,196,0.9)';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('WHAT THIS ONE KNOWS', x + 12, y + 14);
+  lines.forEach((l, i) => {
+    const ly = y + 34 + i * 20;
+    drawThing(ctx, l.o, x + 18, ly, 6);
+    ctx.font = '13px Georgia, serif';
+    ctx.fillStyle = l.ws.length > 1 ? '#c9c4a8' : l.ws.length ? '#f0f0fa' : '#4e5175';
+    ctx.fillText(l.ws.length ? l.ws.join(' / ') : '—', x + 32, ly + 1);
+  });
+}
+
+cv.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  hover = null;
+  let bd = R + 6;
+  for (const a of state.agents) { const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; hover = a; } }
+});
+cv.addEventListener('pointerleave', () => { hover = null; });
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = R + 14;
+  for (const a of state.agents) { const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; best = a; } }
+  hover = best === hover ? null : best;
+});
+
+// ---------------------------------------------------------------------------
+// Loop (fixed timestep, so time is honest even on slow frames)
+// ---------------------------------------------------------------------------
+let speed = 1, last = performance.now(), acc = 0, panelT = 0;
+const FIXED = 1 / 60;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (cv.width < 2) resize();
+  acc += Math.min(0.5, (now - last) / 1000) * speed;
+  last = now;
+  let steps = 0;
+  while (acc >= FIXED && steps < 600) { step(FIXED); acc -= FIXED; steps++; }
+  if (acc > FIXED) acc = 0;
+  if (now - panelT > 300) { panelT = now; checkMilestones(); renderDict(); }
+  render(now);
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+});
+function renderWall() { $('wall').textContent = state.wall ? 'Tear down the wall' : 'Build a wall'; $('wall').classList.toggle('on', state.wall); }
+$('wall').onclick = () => {
+  state.wall = !state.wall;
+  if (state.wall) {
+    for (const a of state.agents) if (Math.abs(a.x - wallX()) < R + 4) a.x += a.x < wallX() ? -(R + 6) : R + 6;
+    for (const tk of talks) if (side(tk.sp) !== side(tk.li)) tk.t = Math.max(tk.t, 1.95);
+    event('A wall goes up. The west and the east can no longer talk.');
+  } else {
+    state.dialects = {};
+    event('The wall comes down. The two sides meet again.');
+  }
+  renderWall(); save();
+};
+$('newcomer').onclick = () => {
+  if (state.agents.length >= 40) return;
+  const a = makeAgent(30 + Math.random() * (W - 60), 50 + Math.random() * (H - 80));
+  a.born = simTime || 0.001;
+  state.agents.push(a);
+  event('A newcomer arrives, knowing no words at all.');
+  save();
+};
+$('thing').onclick = () => {
+  if (state.things >= THINGS.length) { event('There is nothing left in the world without a name.'); return; }
+  state.things++;
+  buildDict();
+  event(THINGS[state.things - 1].name[0].toUpperCase() + THINGS[state.things - 1].name.slice(1) + ' appears. Nobody has a word for it yet.');
+  save();
+};
+$('sound').onclick = () => {
+  soundOn = !soundOn;
+  $('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
+  $('sound').classList.toggle('on', soundOn);
+  if (soundOn) chord();
+};
+$('restart').onclick = () => {
+  state = fresh();
+  talks = [];
+  for (let i = 0; i < 16; i++) state.agents.push(makeAgent(40 + Math.random() * (W - 80), 50 + Math.random() * (H - 90)));
+  buildDict(); renderFeed(); renderWall(); save();
+};
+
+buildDict();
+renderFeed();
+renderWall();
+if (!state.events.length) event('Sixteen creatures wake up. They have never spoken.');
+setInterval(save, 3000);
+addEventListener('pagehide', save);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

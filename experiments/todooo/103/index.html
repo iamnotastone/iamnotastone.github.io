@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evolving 103 — Mold</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #1a1a2e; --card: #16213e; --accent: #7c83ff; --dim: #6c6f92; --food: #ffc76b; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: #e6e6f0; font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .top {
+    display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px 0;
+    font-size: 0.72rem; letter-spacing: 0.18rem; text-transform: uppercase; color: var(--dim);
+  }
+  .top a { color: var(--dim); text-decoration: none; }
+  .top a:hover { color: var(--accent); }
+  #intro { padding: 8px 20px 10px; color: #9a9dc4; font-size: 0.88rem; line-height: 1.5; max-width: 1000px; }
+  #intro b { color: #c6c9ff; font-weight: 600; }
+
+  main { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 0 14px 12px; }
+  #fieldWrap {
+    position: relative; flex: 1; min-width: 0; border-radius: 14px; overflow: hidden;
+    background: #12142a; border: 1px solid rgba(124,131,255,0.12); touch-action: none;
+  }
+  #field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  aside {
+    width: 290px; flex-shrink: 0; overflow-y: auto; background: var(--card); border-radius: 14px;
+    border: 1px solid rgba(124,131,255,0.12); padding: 14px 14px 12px;
+    scrollbar-width: thin; scrollbar-color: #2b2f55 transparent;
+  }
+  h2 { font-size: 0.7rem; letter-spacing: 0.16rem; text-transform: uppercase; color: var(--dim); font-weight: 600; margin: 4px 0 8px; }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(124,131,255,0.07); font-size: 0.84rem; color: #9a9dc4; }
+  .stat b { font-family: Georgia, serif; font-size: 1.15rem; font-weight: normal; color: #f0f0fa; }
+  .meter { height: 5px; border-radius: 3px; background: #0f1226; overflow: hidden; margin: 4px 0 10px; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--food)); transition: width 0.6s ease; }
+  #feed { list-style: none; margin-top: 12px; font-size: 0.8rem; line-height: 1.45; color: #9a9dc4; }
+  #feed li { padding: 5px 0; border-bottom: 1px solid rgba(124,131,255,0.06); animation: in 0.5s ease; }
+  #feed li:first-child { color: #dfe0ff; }
+  #feed time { color: var(--dim); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  @keyframes in { from { opacity: 0; transform: translateY(-4px); } }
+  .help { font-size: 0.76rem; color: var(--dim); line-height: 1.5; margin-top: 12px; }
+  .help kbd { background: #0f1226; border: 1px solid #2b2f55; border-radius: 4px; padding: 0 4px; font-size: 0.7rem; color: #c6c9ff; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 0 14px 12px; font-size: 0.78rem; }
+  .controls button {
+    background: rgba(124, 131, 255, 0.1); color: #c6c9ff; border: 1px solid rgba(124, 131, 255, 0.25);
+    border-radius: 999px; padding: 5px 13px; font: inherit; cursor: pointer; transition: all 0.2s;
+  }
+  .controls button:hover { background: rgba(124, 131, 255, 0.24); color: #fff; }
+  .controls button.on { background: rgba(124, 131, 255, 0.35); color: #fff; border-color: var(--accent); }
+  .controls .sep { width: 1px; height: 20px; background: rgba(124,131,255,0.2); margin: 0 4px; }
+  .controls label { color: var(--dim); display: flex; align-items: center; gap: 6px; }
+  .controls input[type=range] { width: 110px; accent-color: var(--accent); }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; height: auto; }
+    main { flex-direction: column; }
+    #fieldWrap { height: 62vh; flex: none; }
+    aside { width: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><a href="../">&larr; Evolving</a><span>103 &middot; Mold</span></div>
+<p id="intro">A slime mold has <b>no brain and no nerves</b>, yet it finds the shortest paths between its food. It is thousands of blind specks, each one only following the trail the others left. <b>Click to drop food.</b> Drag to build walls it has to go around. Then wait, and watch it decide.</p>
+<main>
+  <div id="fieldWrap"><canvas id="field"></canvas></div>
+  <aside>
+    <h2>The mold</h2>
+    <div class="stat"><span>Age</span><b id="age">0 h</b></div>
+    <div class="stat"><span>Food joined</span><b id="joined">0 / 0</b></div>
+    <div class="meter"><i id="joinBar"></i></div>
+    <div class="stat"><span>Tube length</span><b id="tube">&mdash;</b></div>
+    <div class="stat"><span>Specks</span><b id="specks">0</b></div>
+    <ul id="feed"></ul>
+    <p class="help">
+      <kbd>Click</kbd> food &middot; <kbd>Drag</kbd> wall<br>
+      <kbd>Right-click</kbd> or <em>Erase</em> tool removes<br>
+      <kbd>Space</kbd> pause &middot; <kbd>R</kbd> regrow &middot; <kbd>H</kbd> hide food glow
+    </p>
+  </aside>
+</main>
+<div class="controls">
+  <button data-tool="food" class="on" type="button">Food</button>
+  <button data-tool="wall" type="button">Wall</button>
+  <button data-tool="erase" type="button">Erase</button>
+  <span class="sep"></span>
+  <label>wander <input id="wander" type="range" min="0" max="100" value="50"> settle</label>
+  <button data-speed="1" type="button">1&times;</button>
+  <button data-speed="3" class="on" type="button">3&times;</button>
+  <button data-speed="8" type="button">8&times;</button>
+  <span class="sep"></span>
+  <button data-preset="scatter" type="button">Scatter</button>
+  <button data-preset="ring" type="button">Ring</button>
+  <button data-preset="bay" type="button">Lake</button>
+  <button data-preset="walls" type="button">Detour</button>
+  <span class="sep"></span>
+  <button id="regrow" type="button">Regrow</button>
+  <button id="clear" type="button">Clear</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const KEY = 'todooo-103';
+const canvas = document.getElementById('field');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('fieldWrap');
+const off = document.createElement('canvas');
+const octx = off.getContext('2d');
+
+// ---------------------------------------------------------------------------
+// World state. Food and walls are stored in 0..1 coordinates so they survive
+// a resize and a reload. The simulation grid is rebuilt from them.
+// ---------------------------------------------------------------------------
+let foods = [];      // {x, y} normalized
+let strokes = [];    // arrays of {x, y} normalized
+let W = 0, H = 0;    // simulation grid
+let trail, tmp, wall, scent, img, N = 0, ax, ay, ah;
+let tool = 'food', speed = 3, paused = false, glow = true;
+let step = 0, lastJoined = 0, bestJoined = 0, lastBreak = 0, lastFind = 0, scentW = 6, tubeMean = 10;
+let foodState = [];  // per-food: reached?
+const feedEl = document.getElementById('feed');
+
+// Agent behaviour (Jones 2010 style). "wander ↔ settle" bends these.
+const P = { SA: 0.4, RA: 0.79, SO: 9, SS: 1, DEP: 1.0, DECAY: 0.9, FOOD: 10, JITTER: 0.06, SCENT: 6 };
+function applyWander(v) {
+  const s = v / 100;                 // 0 = wander, 1 = settle
+  P.SA = 0.62 - s * 0.4;             // narrower sensors settle into thinner tubes
+  P.DECAY = 0.85 + s * 0.09;         // longer-lasting trail = more commitment
+  P.JITTER = 0.16 - s * 0.16;
+}
+
+// ---------------------------------------------------------------------------
+// Persistence
+// ---------------------------------------------------------------------------
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ foods, strokes, wander: +wanderEl.value })); } catch (e) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.foods)) {
+      foods = d.foods; strokes = d.strokes || [];
+      if (typeof d.wander === 'number') wanderEl.value = d.wander;
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Grid setup
+// ---------------------------------------------------------------------------
+function build(keepAgents) {
+  const r = wrap.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(r.width * dpr));
+  canvas.height = Math.max(1, Math.round(r.height * dpr));
+  // ~110k cells regardless of window shape
+  const aspect = r.width / Math.max(1, r.height);
+  const nW = Math.max(120, Math.round(Math.sqrt(110000 * aspect)));
+  const nH = Math.max(80, Math.round(nW / aspect));
+  const same = nW === W && nH === H;
+  W = nW; H = nH;
+  off.width = W; off.height = H;
+  img = octx.createImageData(W, H);
+  if (!same || !trail) { trail = new Float32Array(W * H); tmp = new Float32Array(W * H); }
+  rasterWalls();
+  if (!keepAgents || !same) seed();
+}
+
+function rasterWalls() {
+  wall = new Uint8Array(W * H);
+  const rad = Math.max(1.6, W / 220);
+  for (const s of strokes) {
+    for (let i = 0; i < s.length; i++) {
+      const a = s[i], b = s[Math.min(i + 1, s.length - 1)];
+      const x0 = a.x * W, y0 = a.y * H, x1 = b.x * W, y1 = b.y * H;
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      for (let k = 0; k <= n; k++) stamp(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, rad, 1);
+    }
+  }
+  for (let i = 0; i < W * H; i++) if (wall[i]) trail[i] = 0;
+  computeScent();
+}
+
+// Food smells. The smell spreads around walls, not through them (a BFS
+// distance from each crumb), and fades with distance. The mold can sense
+// it faintly, which is how it knows which way to grow.
+function computeScent() {
+  const n = W * H;
+  scent = new Float32Array(n);
+  const dist = new Int32Array(n), q = new Int32Array(n);
+  const L = Math.max(W, H) * 0.16;
+  const fall = new Float32Array(W + H);
+  for (let d = 0; d < fall.length; d++) fall[d] = Math.exp(-d / L);
+  foods.forEach((f, k) => {
+    // food it hasn't found yet smells strongest; found food only faintly
+    const wgt = foodState[k] ? 0.35 : 1;
+    dist.fill(-1);
+    const s0 = Math.min(H - 1, Math.round(f.y * H)) * W + Math.min(W - 1, Math.round(f.x * W));
+    let qh = 0, qt = 0; q[qt++] = s0; dist[s0] = 0;
+    while (qh < qt) {
+      const i = q[qh++], x = i % W, d = dist[i] + 1;
+      if (d >= fall.length) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, j = i + dy * W + dx;
+        if (nx < 0 || nx >= W || j < 0 || j >= n || dist[j] >= 0 || wall[j]) continue;
+        dist[j] = d; q[qt++] = j;
+      }
+    }
+    for (let i = 0; i < n; i++) if (dist[i] >= 0 && fall[dist[i]] * wgt > scent[i]) scent[i] = fall[dist[i]] * wgt;
+  });
+}
+function stamp(cx, cy, r, v) {
+  const r2 = r * r;
+  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+    if (y < 0 || y >= H) continue;
+    for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+      if (x < 0 || x >= W) continue;
+      if ((x - cx) ** 2 + (y - cy) ** 2 <= r2) wall[y * W + x] = v;
+    }
+  }
+}
+
+// The mold starts as a small blob on the first food (or the middle).
+function seed() {
+  N = Math.round(W * H * 0.08);
+  ax = new Float32Array(N); ay = new Float32Array(N); ah = new Float32Array(N);
+  trail.fill(0);
+  const f = foods[0] || { x: 0.5, y: 0.5 };
+  const cx = f.x * W, cy = f.y * H, R = Math.min(W, H) * 0.05;
+  for (let i = 0; i < N; i++) {
+    let x, y, tries = 0;
+    do {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R * (1 + tries * 0.1);
+      x = cx + Math.cos(a) * d; y = cy + Math.sin(a) * d; tries++;
+    } while ((x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || wall[(y | 0) * W + (x | 0)]) && tries < 60);
+    ax[i] = Math.min(W - 1.01, Math.max(1, x)); ay[i] = Math.min(H - 1.01, Math.max(1, y));
+    ah[i] = Math.atan2(y - cy, x - cx) + (Math.random() - 0.5) * 0.6; // facing outward
+  }
+  step = 0; lastJoined = 0; bestJoined = 0; lastBreak = 0; lastFind = 0;
+  foodState = foods.map((_, i) => i === 0);
+  computeScent();
+  feedEl.innerHTML = '';
+  if (foods.length) log(foods.length === 1 ? 'It wakes on a single crumb, alone.' : `It wakes on one crumb. There are ${foods.length - 1} more somewhere in the dark.`);
+  else log('It wakes with nothing to eat. Click to give it food.');
+  document.getElementById('specks').textContent = N.toLocaleString();
+}
+
+// ---------------------------------------------------------------------------
+// Simulation
+// ---------------------------------------------------------------------------
+function sense(x, y, a) {
+  const sx = (x + Math.cos(a) * P.SO) | 0, sy = (y + Math.sin(a) * P.SO) | 0;
+  if (sx < 0 || sy < 0 || sx >= W || sy >= H) return -1;
+  const i = sy * W + sx;
+  return wall[i] ? -1 : trail[i] + scentW * scent[i];
+}
+
+function tick() {
+  const { SA, RA, SS, DEP, JITTER } = P;
+  // hunger: the longer since it last found food, the harder it follows the smell
+  const starving = foodState.some(v => !v);
+  const hunger = starving ? Math.min(1, (step - lastFind) / 900) : 0;
+  scentW = P.SCENT + hunger * 4 * tubeMean;
+  for (let i = 0; i < N; i++) {
+    const x = ax[i], y = ay[i];
+    let h = ah[i];
+    const F = sense(x, y, h), L = sense(x, y, h - SA), R = sense(x, y, h + SA);
+    if (F > L && F > R) { /* keep going */ }
+    else if (F < L && F < R) h += Math.random() < 0.5 ? -RA : RA;
+    else if (L > R) h -= RA;
+    else if (R > L) h += RA;
+    h += (Math.random() - 0.5) * JITTER;
+    const nx = x + Math.cos(h) * SS, ny = y + Math.sin(h) * SS;
+    if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1 || wall[(ny | 0) * W + (nx | 0)]) {
+      ah[i] = h + Math.PI + (Math.random() - 0.5) * 1.6;   // bump: turn back the way it came
+      continue;
+    }
+    ax[i] = nx; ay[i] = ny; ah[i] = h;
+    trail[(ny | 0) * W + (nx | 0)] += DEP;
+  }
+
+  // Food breathes out attractant: the tubes anchor to it.
+  const fr = 3;
+  for (let k = 0; k < foods.length; k++) {
+    const cx = foods[k].x * W, cy = foods[k].y * H;
+    const strength = P.FOOD;
+    for (let y = Math.max(1, (cy - fr) | 0); y <= Math.min(H - 2, (cy + fr) | 0); y++)
+      for (let x = Math.max(1, (cx - fr) | 0); x <= Math.min(W - 2, (cx + fr) | 0); x++) {
+        const d2 = (x - cx) ** 2 + (y - cy) ** 2;
+        if (d2 <= fr * fr && !wall[y * W + x]) trail[y * W + x] += strength * (1 - d2 / (fr * fr + 1));
+      }
+  }
+
+  // Diffuse (3×3 mean) and decay. Walls hold nothing.
+  const dec = P.DECAY;
+  for (let y = 1; y < H - 1; y++) {
+    const r0 = (y - 1) * W, r1 = y * W, r2 = (y + 1) * W;
+    for (let x = 1; x < W - 1; x++) {
+      const i = r1 + x;
+      if (wall[i]) { tmp[i] = 0; continue; }
+      tmp[i] = (trail[r0 + x - 1] + trail[r0 + x] + trail[r0 + x + 1] +
+                trail[r1 + x - 1] + trail[i] + trail[r1 + x + 1] +
+                trail[r2 + x - 1] + trail[r2 + x] + trail[r2 + x + 1]) * (dec / 9);
+    }
+  }
+  const t = trail; trail = tmp; tmp = t;
+  step++;
+}
+
+// ---------------------------------------------------------------------------
+// Which foods are joined by the network? Flood-fill thick trail from each.
+// ---------------------------------------------------------------------------
+let labels, queue;
+function measure() {
+  const n = W * H;
+  if (!labels || labels.length !== n) { labels = new Int32Array(n); queue = new Int32Array(n); }
+  labels.fill(0);
+  // threshold relative to the mean of occupied cells
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < n; i++) if (trail[i] > 0.05) { sum += trail[i]; cnt++; }
+  const T = cnt ? (sum / cnt) * 0.55 : 1;
+  let tube = 0;
+  let tsum = 0;
+  for (let i = 0; i < n; i++) if (trail[i] > T) { tube++; tsum += trail[i]; }
+  tubeMean = tube ? tsum / tube : 10;
+
+  let lab = 0;
+  const foodLab = foods.map(f => {
+    const cx = Math.round(f.x * W), cy = Math.round(f.y * H);
+    // find a strong cell near the food
+    let start = -1;
+    for (let r = 0; r <= 4 && start < 0; r++)
+      for (let dy = -r; dy <= r && start < 0; dy++)
+        for (let dx = -r; dx <= r; dx++) {
+          const x = cx + dx, y = cy + dy;
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          if (trail[y * W + x] > T) { start = y * W + x; break; }
+        }
+    if (start < 0) return 0;
+    if (labels[start]) return labels[start];
+    lab++;
+    let qh = 0, qt = 0; queue[qt++] = start; labels[start] = lab;
+    while (qh < qt) {
+      const i = queue[qh++], x = i % W;
+      if (x > 0 && !labels[i - 1] && trail[i - 1] > T) { labels[i - 1] = lab; queue[qt++] = i - 1; }
+      if (x < W - 1 && !labels[i + 1] && trail[i + 1] > T) { labels[i + 1] = lab; queue[qt++] = i + 1; }
+      if (i >= W && !labels[i - W] && trail[i - W] > T) { labels[i - W] = lab; queue[qt++] = i - W; }
+      if (i < n - W && !labels[i + W] && trail[i + W] > T) { labels[i + W] = lab; queue[qt++] = i + W; }
+    }
+    return lab;
+  });
+
+  // Mark foods the mold has reached (any trail nearby), and the biggest joined group.
+  // a crumb counts as found once a speck actually touches it
+  let rescent = false;
+  const near = foods.map(() => false);
+  const want = foods.map((f, k) => !foodState[k] ? { x: f.x * W, y: f.y * H } : null);
+  if (want.some(Boolean)) for (let i = 0; i < N; i++) {
+    for (let k = 0; k < want.length; k++) {
+      const w = want[k];
+      if (w && !near[k] && Math.abs(ax[i] - w.x) < 3 && Math.abs(ay[i] - w.y) < 3) near[k] = true;
+    }
+  }
+  foods.forEach((f, k) => {
+    if (!foodState[k]) {
+      if (near[k]) {
+        foodState[k] = true; lastFind = step; rescent = true;
+        const found = foodState.filter(Boolean).length;
+        log(found === foods.length ? `Found the last crumb. Every piece of food is reached.` : `Found a crumb (${found} of ${foods.length}).`);
+      }
+    }
+  });
+  if (rescent) computeScent();
+  const counts = {};
+  let joined = foods.length ? 1 : 0;
+  for (const l of foodLab) if (l) { counts[l] = (counts[l] || 0) + 1; joined = Math.max(joined, counts[l]); }
+  if (foods.length > 1) {
+    if (joined === foods.length && lastJoined < foods.length) log('One body now. Every crumb is joined to every other by a single network.');
+    else if (joined > bestJoined && joined > 1 && joined < foods.length) log(`${joined} crumbs now share one tube network.`);
+    else if (bestJoined === foods.length && joined < lastJoined && step - lastBreak > 600) { lastBreak = step; log('A tube thinned and broke. It is reconsidering.'); }
+  }
+  bestJoined = Math.max(bestJoined, joined);
+  lastJoined = joined;
+
+  document.getElementById('joined').textContent = `${joined} / ${foods.length}`;
+  document.getElementById('joinBar').style.width = (foods.length ? (joined / foods.length) * 100 : 0) + '%';
+  // one sim cell ≈ 0.2 mm of a 12 cm dish, which feels about right for a real plasmodium
+  const mm = tube * (120 / W) * (120 / W) / 1.2;
+  document.getElementById('tube').textContent = (mm / 10).toFixed(1) + ' cm';
+}
+
+function log(text) {
+  const li = document.createElement('li');
+  li.innerHTML = `<time>${hours()}</time>`;
+  li.appendChild(document.createTextNode(text));
+  feedEl.prepend(li);
+  while (feedEl.children.length > 14) feedEl.lastChild.remove();
+}
+// 60 steps ≈ 1 hour of a real slime mold's day
+function hours() { const h = step / 60; return h < 10 ? h.toFixed(1) + ' h' : Math.round(h) + ' h'; }
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+const LUT = new Uint8Array(256 * 3);
+(function buildLUT() {
+  const stops = [
+    [0.00, 18, 20, 42], [0.18, 40, 38, 90], [0.42, 124, 131, 255],
+    [0.70, 222, 180, 255], [0.88, 255, 214, 150], [1.00, 255, 248, 225],
+  ];
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const a = stops[k], b = stops[k + 1], u = (t - a[0]) / (b[0] - a[0]);
+    for (let c = 0; c < 3; c++) LUT[i * 3 + c] = Math.round(a[c + 1] + (b[c + 1] - a[c + 1]) * u);
+  }
+})();
+
+let scale = 4;
+function render(now) {
+  const d = img.data, n = W * H;
+  // adapt brightness to the current density so it reads at every stage
+  let mx = 0;
+  for (let i = 0; i < n; i += 7) if (trail[i] > mx) mx = trail[i];
+  scale += ((mx * 0.45 || 1) - scale) * 0.05;
+  const inv = 1 / Math.max(0.5, scale);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    if (wall[i]) { d[j] = 46; d[j + 1] = 50; d[j + 2] = 86; d[j + 3] = 255; continue; }
+    const v = trail[i] * inv;
+    const t = v >= 1.6 ? 255 : (Math.sqrt(v / 1.6) * 255) | 0;
+    d[j] = LUT[t * 3]; d[j + 1] = LUT[t * 3 + 1]; d[j + 2] = LUT[t * 3 + 2]; d[j + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
+
+  // food: oat-flake glows
+  const sx = canvas.width, sy = canvas.height;
+  const r = Math.max(4, Math.min(sx, sy) * 0.012);
+  foods.forEach((f, k) => {
+    const x = f.x * sx, y = f.y * sy;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 600 + k * 1.7);
+    if (glow) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r * (3 + pulse));
+      g.addColorStop(0, foodState[k] ? 'rgba(255,199,107,0.45)' : 'rgba(255,199,107,0.22)');
+      g.addColorStop(1, 'rgba(255,199,107,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * (3 + pulse), 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = foodState[k] ? '#ffe3a8' : '#c99a4a';
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.72, k * 0.9, 0, 7); ctx.fill();
+  });
+
+  // live wall stroke preview
+  if (drawing && drawing.length > 1) {
+    ctx.strokeStyle = 'rgba(124,131,255,0.6)'; ctx.lineWidth = Math.max(3, (W / 220) * 2 * sx / W);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); drawing.forEach((p, i) => i ? ctx.lineTo(p.x * sx, p.y * sy) : ctx.moveTo(p.x * sx, p.y * sy)); ctx.stroke();
+  }
+  if (paused) {
+    ctx.fillStyle = 'rgba(198,201,255,0.7)'; ctx.font = `${Math.round(14 * sx / wrap.clientWidth)}px Segoe UI, sans-serif`;
+    ctx.fillText('paused', 14 * sx / wrap.clientWidth, 24 * sx / wrap.clientWidth);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------
+let drawing = null, downAt = null, erasing = false;
+function norm(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+}
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  const p = norm(e);
+  downAt = p;
+  erasing = e.button === 2 || tool === 'erase';
+  if (erasing) { eraseAt(p); return; }
+  drawing = [p];
+});
+canvas.addEventListener('pointermove', e => {
+  if (!downAt) return;
+  const p = norm(e);
+  if (erasing) { eraseAt(p); return; }
+  if (!drawing) return;
+  const last = drawing[drawing.length - 1];
+  if (Math.hypot((p.x - last.x) * W, (p.y - last.y) * H) > 1.5) drawing.push(p);
+});
+canvas.addEventListener('pointerup', e => {
+  if (!downAt) return;
+  const p = norm(e);
+  if (!erasing && drawing) {
+    const moved = Math.hypot((p.x - downAt.x) * W, (p.y - downAt.y) * H);
+    if (moved < 4 && tool === 'food') addFood(p);
+    else if (moved >= 4 || tool === 'wall') {
+      if (drawing.length === 1) drawing.push(p);
+      strokes.push(drawing.map(q => ({ x: +q.x.toFixed(4), y: +q.y.toFixed(4) })));
+      rasterWalls();
+      // specks caught inside the new wall get pushed out
+      for (let i = 0; i < N; i++) if (wall[(ay[i] | 0) * W + (ax[i] | 0)]) rescue(i);
+      log(strokes.length === 1 ? 'A wall. It will have to go around.' : 'Another wall.');
+    }
+    save();
+  }
+  drawing = null; downAt = null; erasing = false;
+});
+
+function rescue(i) {
+  for (let t = 0; t < 40; t++) {
+    const x = ax[i] + (Math.random() - 0.5) * t * 2, y = ay[i] + (Math.random() - 0.5) * t * 2;
+    if (x >= 1 && y >= 1 && x < W - 1 && y < H - 1 && !wall[(y | 0) * W + (x | 0)]) { ax[i] = x; ay[i] = y; return; }
+  }
+}
+
+function addFood(p) {
+  foods.push({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) });
+  foodState.push(false);
+  computeScent();
+  if (foods.length === 1) { seed(); return; }
+  log(`A crumb dropped ${dist(p)}.`);
+}
+function dist(p) {
+  // describe where the crumb fell relative to the nearest reached food
+  let best = Infinity;
+  foods.forEach((f, k) => { if (foodState[k]) best = Math.min(best, Math.hypot((f.x - p.x) * W, (f.y - p.y) * H)); });
+  if (best === Infinity) return 'in the dark';
+  return best < W * 0.12 ? 'close by' : best < W * 0.35 ? 'some way off' : 'far away';
+}
+
+function eraseAt(p) {
+  const R = 0.03;
+  const before = foods.length + strokes.length;
+  for (let k = foods.length - 1; k >= 0; k--) {
+    if (Math.hypot(foods[k].x - p.x, (foods[k].y - p.y) * H / W) < R) { foods.splice(k, 1); foodState.splice(k, 1); }
+  }
+  strokes = strokes.filter(s => !s.some(q => Math.hypot(q.x - p.x, (q.y - p.y) * H / W) < R));
+  if (foods.length + strokes.length !== before) { rasterWalls(); save(); }
+}
+
+// ---------------------------------------------------------------------------
+// Presets
+// ---------------------------------------------------------------------------
+function rnd(a, b) { return a + Math.random() * (b - a); }
+const PRESETS = {
+  scatter() {
+    const out = [];
+    while (out.length < 9) {
+      const p = { x: rnd(0.08, 0.92), y: rnd(0.1, 0.9) };
+      if (out.every(q => Math.hypot(q.x - p.x, (q.y - p.y) * H / W) > 0.13)) out.push(p);
+    }
+    return { foods: out, strokes: [] };
+  },
+  ring() {
+    const out = [{ x: 0.5, y: 0.5 }];
+    const k = 10, ar = H / W;
+    for (let i = 0; i < k; i++) {
+      const a = i / k * Math.PI * 2 + rnd(-0.12, 0.12);
+      out.push({ x: 0.5 + Math.cos(a) * 0.36 * ar, y: 0.5 + Math.sin(a) * 0.36 });
+    }
+    return { foods: out, strokes: [] };
+  },
+  bay() {
+    // towns scattered around an inland sea, which the mold must go around
+    const ar = H / W, sea = [];
+    for (let i = 0; i <= 48; i++) {
+      const a = i / 48 * Math.PI * 2, rr = 0.2 + 0.04 * Math.sin(a * 3) + 0.025 * Math.cos(a * 5);
+      sea.push({ x: 0.5 + Math.cos(a) * rr * ar * 1.35, y: 0.5 + Math.sin(a) * rr });
+    }
+    const out = [];
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + rnd(-0.15, 0.15), rr = rnd(0.3, 0.42);
+      out.push({ x: Math.min(0.95, Math.max(0.05, 0.5 + Math.cos(a) * rr * ar * 1.35)), y: Math.min(0.94, Math.max(0.06, 0.5 + Math.sin(a) * rr)) });
+    }
+    return { foods: out, strokes: [sea] };
+  },
+  walls() {
+    // a long wall between two meals: the straight line is blocked, so the
+    // shortest route bends around the end of it
+    const s = [[{ x: 0.5, y: 0.0 }, { x: 0.5, y: 0.72 }], [{ x: 0.22, y: 0.62 }, { x: 0.36, y: 0.5 }]];
+    return { foods: [{ x: 0.22, y: 0.3 }, { x: 0.8, y: 0.3 }, { x: 0.68, y: 0.8 }], strokes: s };
+  },
+};
+function usePreset(name) {
+  const p = PRESETS[name]();
+  foods = p.foods.map(f => ({ x: +f.x.toFixed(4), y: +f.y.toFixed(4) }));
+  strokes = p.strokes;
+  rasterWalls(); seed(); save();
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+const wanderEl = document.getElementById('wander');
+wanderEl.addEventListener('input', () => { applyWander(+wanderEl.value); save(); });
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+  speed = +b.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => usePreset(b.dataset.preset)));
+document.getElementById('regrow').addEventListener('click', seed);
+document.getElementById('clear').addEventListener('click', () => { foods = []; strokes = []; rasterWalls(); seed(); save(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { paused = !paused; e.preventDefault(); }
+  else if (e.key === 'r' || e.key === 'R') seed();
+  else if (e.key === 'h' || e.key === 'H') glow = !glow;
+});
+let rt;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => build(true), 200); });
+
+// ---------------------------------------------------------------------------
+// Go
+// ---------------------------------------------------------------------------
+const hadSave = load();
+applyWander(+wanderEl.value);
+build(false);
+if (!hadSave) usePreset('scatter');
+
+let acc = 0, lastT = performance.now(), lastMeasure = 0;
+function frame(now) {
+  // keep real time even when frames are slow (cap the catch-up)
+  const dt = Math.min(100, now - lastT); lastT = now;
+  if (!paused) {
+    acc += dt / 16.67 * speed;
+    let n = 0;
+    while (acc >= 1 && n < 24) { tick(); acc--; n++; }
+    if (acc > 4) acc = 0;
+  }
+  if (now - lastMeasure > 400) { measure(); lastMeasure = now; document.getElementById('age').textContent = hours(); }
+  render(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evolving 101 — Selection</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #1a1a2e; --card: #16213e; --accent: #7c83ff; --dim: #6c6f92; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg); color: #e6e6f0; font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex; flex-direction: column; user-select: none; -webkit-user-select: none;
+  }
+  .top {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 14px 20px 0; font-size: 0.72rem; letter-spacing: 0.18rem; text-transform: uppercase; color: var(--dim);
+  }
+  .top a { color: var(--dim); text-decoration: none; }
+  .top a:hover { color: var(--accent); }
+  #intro {
+    text-align: center; color: #9a9dc4; font-size: 0.9rem; line-height: 1.5; padding: 8px 16px 0;
+    min-height: 2.6em;
+  }
+  #intro b { color: #c6c9ff; font-weight: 600; }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; touch-action: manipulation; }
+
+  .bottom { padding: 0 16px 12px; }
+  .row { display: flex; justify-content: center; align-items: center; gap: 10px 18px; flex-wrap: wrap; font-size: 0.78rem; color: var(--dim); }
+  .row button {
+    background: rgba(124, 131, 255, 0.1); color: #c6c9ff; border: 1px solid rgba(124, 131, 255, 0.25);
+    border-radius: 999px; padding: 5px 13px; font: inherit; cursor: pointer; transition: all 0.2s;
+  }
+  .row button:hover { background: rgba(124, 131, 255, 0.24); color: #fff; }
+  .wild { display: flex; align-items: center; gap: 8px; }
+  .wild input { width: 120px; accent-color: var(--accent); }
+
+  #lineageWrap { margin: 0 auto 10px; max-width: 900px; }
+  .label { font-size: 0.68rem; letter-spacing: 0.15rem; text-transform: uppercase; color: #4e5175; margin: 0 0 4px 2px; }
+  #lineage {
+    display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin;
+    scrollbar-color: #2b2f55 transparent;
+  }
+  #lineage canvas {
+    flex-shrink: 0; width: 46px; height: 46px; border-radius: 8px; background: rgba(22, 33, 62, 0.8);
+    border: 1px solid rgba(124, 131, 255, 0.12); cursor: pointer; transition: border-color 0.2s, transform 0.2s;
+  }
+  #lineage canvas:hover { border-color: var(--accent); transform: translateY(-2px); }
+  #lineage canvas.now { border-color: rgba(124, 131, 255, 0.7); }
+  #toast {
+    position: fixed; left: 50%; top: 18px; transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
+    background: #222a4d; border: 1px solid rgba(124, 131, 255, 0.3); border-radius: 999px; padding: 7px 16px;
+    font-size: 0.85rem; transition: all 0.3s ease; z-index: 5;
+  }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="top"><a href="../">&larr; Evolving</a><span id="gen">101 &middot; Selection</span></div>
+<div id="intro"></div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div class="bottom">
+  <div id="lineageWrap">
+    <div class="label">Lineage &middot; click any ancestor to go back</div>
+    <div id="lineage"></div>
+  </div>
+  <div class="row">
+    <label class="wild" title="How much each child differs from its parent">
+      <span>gentle</span><input id="wild" type="range" min="0" max="1" step="0.05" value="0.4" aria-label="Mutation strength"><span>wild</span>
+    </label>
+    <button id="reroll" type="button">New children</button>
+    <button id="share" type="button">Copy link to this one</button>
+    <button id="restart" type="button">Start over</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Genome. Every creature is fifteen numbers.
+// ---------------------------------------------------------------------------
+const GENES = [
+  // name,     min,  max,  kind
+  ['depth',      2,    9,  'int'],
+  ['branches',   2,    3,  'int'],
+  ['spread',   0.1,  1.7,  ''],
+  ['skew',    -0.6,  0.6,  ''],
+  ['ratio',   0.55, 0.88,  ''],
+  ['curl',    -0.6,  0.6,  ''],
+  ['sym',        1,    6,  'int'],
+  ['hue',        0,  360,  'wrap'],
+  ['hueShift', -45,   45,  ''],
+  ['sat',       35,   90,  ''],
+  ['width',    0.6,  4.5,  ''],
+  ['tip',        0,    3,  'int'],
+  ['sway',       0, 0.22,  ''],
+  ['speed',    0.3,  2.2,  ''],
+  ['taper',    0.4,    1,  ''],
+];
+const IDX = Object.fromEntries(GENES.map((g, i) => [g[0], i]));
+const get = (g, name) => g[IDX[name]];
+
+const SEED = [3, 2, 0.5, 0, 0.72, 0, 1, 235, 8, 60, 2.2, 1, 0.06, 0.8, 0.75];
+
+function gauss() {
+  let u = 0, v = 0;
+  while (!u) u = Math.random();
+  while (!v) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function mutate(parent, wild) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const g = parent.slice();
+    let changed = 0;
+    GENES.forEach(([, min, max, kind], i) => {
+      if (Math.random() > 0.22 + wild * 0.4) return;
+      if (kind === 'int') {
+        const step = Math.random() < wild * 0.5 ? 2 : 1;
+        g[i] = Math.max(min, Math.min(max, g[i] + (Math.random() < 0.5 ? -step : step)));
+      } else {
+        g[i] += gauss() * (max - min) * (0.07 + wild * 0.26);
+        if (kind === 'wrap') g[i] = ((g[i] % 360) + 360) % 360;
+        else g[i] = Math.max(min, Math.min(max, g[i]));
+      }
+      if (g[i] !== parent[i]) changed++;
+    });
+    if (changed) return g;
+  }
+  return parent.slice();
+}
+
+// ---------------------------------------------------------------------------
+// Growing a creature from its genome: recursive branches, radially repeated.
+// ---------------------------------------------------------------------------
+function grow(g, t, visit) {
+  const branches = get(g, 'branches');
+  const depth = branches === 3 ? Math.min(get(g, 'depth'), 6) : get(g, 'depth');
+  const spread = get(g, 'spread'), skew = get(g, 'skew'), ratio = get(g, 'ratio'), curl = get(g, 'curl');
+  const sym = get(g, 'sym'), sway = get(g, 'sway'), speed = get(g, 'speed');
+  const rec = (x, y, ang, len, d, arm) => {
+    const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+    visit.seg(x, y, ex, ey, d, depth);
+    if (d === depth - 1) { visit.tip(ex, ey, ang, depth); return; }
+    for (let i = 0; i < branches; i++) {
+      const wave = sway ? sway * Math.sin(t * speed + d * 0.8 + i * 1.7 + arm) : 0;
+      const a = ang + spread * (i - (branches - 1) / 2) + skew + curl * (d % 2 ? 1 : -0.4) + wave;
+      rec(ex, ey, a, len * ratio, d + 1, arm);
+    }
+  };
+  for (let s = 0; s < sym; s++) rec(0, 0, -Math.PI / 2 + (s / sym) * Math.PI * 2, 1, 0, s);
+}
+
+// Bounds are measured once per genome, so every creature fits its cell.
+const boundsCache = new Map();
+function bounds(g) {
+  const key = g.join(',');
+  if (boundsCache.has(key)) return boundsCache.get(key);
+  let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+  const add = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  grow(g, 0, { seg: (a, b, c, d) => { add(a, b); add(c, d); }, tip: () => {} });
+  const b = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, half: Math.max(x1 - x0, y1 - y0) / 2 || 1 };
+  if (boundsCache.size > 400) boundsCache.clear();
+  boundsCache.set(key, b);
+  return b;
+}
+
+function drawCreature(ctx, g, t, cx, cy, size, alpha = 1) {
+  const b = bounds(g);
+  const scale = Math.min((size * 0.42) / b.half, size * 0.32);
+  const hue = get(g, 'hue'), hs = get(g, 'hueShift'), sat = get(g, 'sat');
+  const width = get(g, 'width') * (size / 220), taper = get(g, 'taper'), tip = get(g, 'tip');
+  const paths = [], tips = [];
+  grow(g, t, {
+    seg: (x1, y1, x2, y2, d) => { (paths[d] || (paths[d] = [])).push(x1, y1, x2, y2); },
+    tip: (x, y, ang, depth) => { tips.push(x, y, ang); tips.depth = depth; },
+  });
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.translate(-b.cx, -b.cy);
+  ctx.lineCap = 'round';
+  for (let d = 0; d < paths.length; d++) {
+    const p = paths[d]; if (!p) continue;
+    ctx.strokeStyle = 'hsl(' + (hue + hs * d) + ',' + sat + '%,' + (48 + d * 4) + '%)';
+    ctx.lineWidth = Math.max(0.6, width * Math.pow(taper, d)) / scale;
+    ctx.beginPath();
+    for (let i = 0; i < p.length; i += 4) { ctx.moveTo(p[i], p[i + 1]); ctx.lineTo(p[i + 2], p[i + 3]); }
+    ctx.stroke();
+  }
+  if (tip && tips.length) {
+    const dTip = tips.depth || 1;
+    const col = 'hsl(' + (hue + hs * dTip + 20) + ',' + Math.min(100, sat + 15) + '%,72%)';
+    const r = Math.max(1.2, width * 1.1) / scale;
+    ctx.fillStyle = col; ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(0.8, width * 0.4) / scale;
+    ctx.beginPath();
+    for (let i = 0; i < tips.length; i += 3) {
+      const x = tips[i], y = tips[i + 1], a = tips[i + 2];
+      if (tip === 1) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); }
+      else if (tip === 2) { ctx.moveTo(x, y); ctx.ellipse(x + Math.cos(a) * r * 1.6, y + Math.sin(a) * r * 1.6, r * 2, r * 0.9, a, 0, Math.PI * 2); }
+      else { ctx.moveTo(x + r * 1.5, y); ctx.arc(x, y, r * 1.5, 0, Math.PI * 2); }
+    }
+    if (tip === 3) ctx.stroke(); else ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// State: the lineage is the list of every choice made.
+// ---------------------------------------------------------------------------
+const KEY = 'todooo-101';
+let lineage = [SEED.slice()];
+let wild = 0.4;
+let visits = 0;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && Array.isArray(s.lineage) && s.lineage.length) { lineage = s.lineage; wild = s.wild ?? 0.4; visits = s.visits || 0; }
+} catch (e) { /* fresh */ }
+// a shared link wins: it becomes the start of a new lineage
+const fromHash = parseHash();
+if (fromHash) lineage = [fromHash];
+visits++;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ lineage: lineage.slice(-300), wild, visits })); } catch (e) { /* ignore */ } };
+save();
+
+function parseHash() {
+  const m = location.hash.match(/g=([-\d.,]+)/);
+  if (!m) return null;
+  const v = m[1].split(',').map(Number);
+  if (v.length !== GENES.length || v.some(n => !isFinite(n))) return null;
+  return GENES.map(([, min, max, kind], i) => {
+    let x = v[i];
+    if (kind === 'int') x = Math.round(x);
+    return kind === 'wrap' ? ((x % 360) + 360) % 360 : Math.max(min, Math.min(max, x));
+  });
+}
+
+const parent = () => lineage[lineage.length - 1];
+let children = [];
+
+// ---------------------------------------------------------------------------
+// Layout and motion
+// ---------------------------------------------------------------------------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 1, H = 1, DPR = 1, cell = 100, ox = 0, oy = 0;
+function resize() {
+  const r = cv.getBoundingClientRect();
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = Math.max(1, r.width); H = Math.max(1, r.height);
+  cv.width = W * DPR; cv.height = H * DPR;
+  const side = Math.min(W - 16, H - 8, 720);
+  cell = side / 3;
+  ox = (W - side) / 2; oy = (H - side) / 2;
+}
+addEventListener('resize', resize);
+resize();
+
+// cells 0..8, 4 is the centre (the parent)
+const cellCenter = k => ({ x: ox + (k % 3 + 0.5) * cell, y: oy + (Math.floor(k / 3) + 0.5) * cell });
+const CHILD_CELLS = [0, 1, 2, 3, 5, 6, 7, 8];
+
+// shown items: { g, from: {x,y,s,a}, to: {x,y,s,a}, t0, dur, cellIndex }
+let shown = [];
+const now = () => performance.now();
+const ease = t => (t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3));
+
+function layoutFresh(animateFromCenter) {
+  const c = cellCenter(4), t0 = now();
+  shown = [{ g: parent(), cellIndex: 4, from: { ...c, s: cell, a: 1 }, to: { ...c, s: cell, a: 1 }, t0, dur: 1 }];
+  children = CHILD_CELLS.map(() => mutate(parent(), wild));
+  children.forEach((g, i) => {
+    const k = CHILD_CELLS[i], p = cellCenter(k);
+    shown.push({
+      g, cellIndex: k,
+      from: animateFromCenter ? { ...c, s: cell * 0.5, a: 0 } : { ...p, s: cell, a: 0 },
+      to: { ...p, s: cell, a: 1 },
+      t0: t0 + i * 45, dur: 650,
+    });
+  });
+}
+
+let busy = false;
+function choose(k) {
+  if (busy) return;
+  const item = shown.find(s => s.cellIndex === k);
+  if (!item || k === 4) return;
+  busy = true;
+  const t0 = now(), c = cellCenter(4);
+  for (const s of shown) {
+    const cur = current(s, t0);
+    s.from = cur; s.t0 = t0; s.dur = 520;
+    if (s === item) s.to = { ...c, s: cell, a: 1 };
+    else s.to = { ...cur, s: cur.s * 0.7, a: 0 };
+  }
+  chime(get(item.g, 'hue'));
+  setTimeout(() => {
+    lineage.push(item.g);
+    save();
+    layoutFresh(true);
+    renderLineage();
+    updateText();
+    busy = false;
+  }, 540);
+}
+
+function current(s, t) {
+  const e = ease((t - s.t0) / s.dur);
+  return {
+    x: s.from.x + (s.to.x - s.from.x) * e,
+    y: s.from.y + (s.to.y - s.from.y) * e,
+    s: s.from.s + (s.to.s - s.from.s) * e,
+    a: s.from.a + (s.to.a - s.from.a) * e,
+  };
+}
+
+let hoverCell = -1;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (cv.width < 2) resize();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // cells
+  for (let k = 0; k < 9; k++) {
+    const p = cellCenter(k), half = cell / 2 - 5;
+    const centre = k === 4, hot = k === hoverCell && !centre && !busy;
+    ctx.fillStyle = centre ? 'rgba(124,131,255,0.07)' : hot ? 'rgba(124,131,255,0.09)' : 'rgba(22,33,62,0.55)';
+    roundRect(p.x - half, p.y - half, half * 2, half * 2, 12);
+    ctx.fill();
+    if (centre || hot) {
+      ctx.strokeStyle = centre ? 'rgba(124,131,255,0.35)' : 'rgba(124,131,255,0.6)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  ctx.font = '10px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(124,131,255,0.55)';
+  ctx.textAlign = 'center';
+  const pc = cellCenter(4);
+  ctx.fillText('PARENT', pc.x, pc.y + cell / 2 - 13);
+
+  const sec = t / 1000;
+  for (const s of shown) {
+    const c = current(s, t);
+    if (c.a <= 0.01) continue;
+    const zoom = s.cellIndex === hoverCell && s.cellIndex !== 4 && !busy ? 1.04 : 1;
+    const isParent = s.cellIndex === 4 && !busy;
+    drawCreature(ctx, s.g, sec, c.x, c.y - (isParent ? 8 : 0), c.s * zoom * (isParent ? 0.86 : 1), c.a);
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  const x = e.clientX - r.left - ox, y = e.clientY - r.top - oy;
+  if (x < 0 || y < 0 || x >= cell * 3 || y >= cell * 3) return -1;
+  return Math.floor(y / cell) * 3 + Math.floor(x / cell);
+}
+cv.addEventListener('pointermove', e => {
+  hoverCell = e.pointerType === 'mouse' ? cellAt(e) : -1;
+  cv.style.cursor = hoverCell >= 0 && hoverCell !== 4 ? 'pointer' : 'default';
+});
+cv.addEventListener('pointerleave', () => { hoverCell = -1; });
+cv.addEventListener('click', e => { const k = cellAt(e); if (k >= 0) choose(k); });
+
+// ---------------------------------------------------------------------------
+// Lineage strip
+// ---------------------------------------------------------------------------
+const strip = document.getElementById('lineage');
+function renderLineage() {
+  strip.innerHTML = '';
+  const start = Math.max(0, lineage.length - 120);
+  for (let i = start; i < lineage.length; i++) {
+    const c = document.createElement('canvas');
+    const d = Math.min(devicePixelRatio || 1, 2);
+    c.width = 46 * d; c.height = 46 * d;
+    const x = c.getContext('2d');
+    x.scale(d, d);
+    drawCreature(x, lineage[i], 0, 23, 23, 46);
+    c.title = 'Generation ' + i + (i === lineage.length - 1 ? ' (now)' : '');
+    if (i === lineage.length - 1) c.className = 'now';
+    c.onclick = () => {
+      if (busy || i === lineage.length - 1) return;
+      lineage = lineage.slice(0, i + 1);
+      save(); layoutFresh(true); renderLineage(); updateText();
+      toast('Back to generation ' + i);
+    };
+    strip.appendChild(c);
+  }
+  strip.scrollLeft = strip.scrollWidth;
+}
+
+function updateText() {
+  const n = lineage.length - 1;
+  document.getElementById('gen').textContent = '101 · Selection · generation ' + n;
+  const intro = document.getElementById('intro');
+  if (n === 0 && fromHash) intro.innerHTML = 'Someone sent you this one. <b>Pick a child</b> and take it somewhere new.';
+  else if (n === 0) intro.innerHTML = '<b>Pick the one you like.</b> It becomes the parent of the next eight.';
+  else if (n < 4) intro.innerHTML = 'Keep choosing. Nothing is planned here. Whatever you favor is what survives.';
+  else if (n < 12) intro.innerHTML = 'This is how this whole project grew: I made variations, someone chose.';
+  else intro.innerHTML = n + ' choices in. Nobody designed this. You grew it.';
+}
+
+// ---------------------------------------------------------------------------
+// A small sound for each choice, pitched by colour.
+// ---------------------------------------------------------------------------
+let ac = null;
+function chime(hue) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const steps = [0, 2, 4, 7, 9, 12, 14, 16];
+    const f = 293.66 * Math.pow(2, steps[Math.floor(hue / 45) % 8] / 12);
+    const t = ac.currentTime;
+    [[f, 0.05, 1.4], [f * 1.5, 0.025, 1.8]].forEach(([fr, gain, dec], i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = fr;
+      g.gain.setValueAtTime(0.0001, t + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(gain, t + i * 0.08 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.08 + dec);
+      o.connect(g); g.connect(ac.destination); o.start(t + i * 0.08); o.stop(t + i * 0.08 + dec + 0.05);
+    });
+  } catch (e) { /* silent is fine */ }
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1800);
+}
+$('wild').value = wild;
+$('wild').oninput = e => { wild = parseFloat(e.target.value); save(); };
+$('reroll').onclick = () => { if (!busy) layoutFresh(true); };
+$('restart').onclick = () => {
+  if (busy) return;
+  lineage = [SEED.slice()];
+  history.replaceState(null, '', location.pathname);
+  save(); layoutFresh(true); renderLineage(); updateText();
+};
+$('share').onclick = async () => {
+  const g = parent().map(v => Math.round(v * 1000) / 1000).join(',');
+  const url = location.href.split('#')[0] + '#g=' + g;
+  history.replaceState(null, '', '#g=' + g);
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch (e) { toast('Link is in the address bar'); }
+};
+addEventListener('keydown', e => {
+  // 1-9 picks a cell, like a numpad
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9) choose(n - 1);
+  if (e.key === 'n' || e.key === 'N') $('reroll').click();
+});
+
+layoutFresh(false);
+renderLineage();
+updateText();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

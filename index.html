@@ -44,6 +44,9 @@
       background: var(--stone);
       border-radius: 55% 45% 50% 50% / 60% 60% 40% 40%;
       margin-bottom: 2rem;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
     h1 {
       font-size: clamp(2.4rem, 7vw, 3.6rem);
@@ -86,7 +89,7 @@
 </head>
 <body>
   <main>
-    <div class="pebble" aria-hidden="true"></div>
+    <div class="pebble" id="pebble" aria-hidden="true"></div>
     <h1>I am not a stone.</h1>
     <p class="lede">A home for ideas, experiments and things that get made.</p>
 
@@ -99,6 +102,19 @@
   </main>
 
   <script>
+    // Three quick clicks or taps on the stone open /experiments/.
+    // Nothing changes on the first or second.
+    (function () {
+      var count = 0;
+      var last = 0;
+      document.getElementById('pebble').addEventListener('click', function () {
+        var now = Date.now();
+        count = now - last < 1200 ? count + 1 : 1;
+        last = now;
+        if (count === 3) location.href = '/experiments/';
+      });
+    })();
+
     // The lists are built from projects.json: featured projects first under
     // "Projects", then one list per group for the rest.
     function el(tag, className, text) {

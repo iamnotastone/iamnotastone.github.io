@@ -48,7 +48,8 @@ if (pending) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `publish-${name}-`));
 const out = path.join(tmp, 'out');
 fs.mkdirSync(out);
-const pathspec = ['.', ...exclude.map((p) => `:(exclude)${p}`)];
+// A path with * is a glob: ** matches any number of folders.
+const pathspec = ['.', ...exclude.map((p) => (p.includes('*') ? `:(exclude,glob)${p}` : `:(exclude)${p}`))];
 const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD', '--', ...pathspec], {
   cwd: source,
   maxBuffer: 2 ** 31 - 1,

@@ -1,0 +1,48 @@
+/* The guided flights' caption card and player (player.js), the same wherever a flight plays: the Dots tour on every state map
+   (app.js adds this with dotlook.css), the County Flythrough (story.html) and Misreading the Map (misread.html). Each page
+   positions what's around them. */
+
+/* the caption card */
+.caption { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); width: 380px; max-width: calc(100% - 32px);
+  background: rgba(21,26,34,.9); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; backdrop-filter: blur(6px);
+  transition: opacity .5s; }
+.caption.fade { opacity: 0; }
+.caption .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 650; margin-bottom: 6px; }
+.caption h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; }
+.caption h2 { font-weight: 700; font-size: 21px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; }
+.caption p { margin: 0 0 8px; font-size: 15px; }
+.caption p:last-child { margin-bottom: 0; }
+.caption .big { font-size: 38px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.05; color: var(--accent); margin: 2px 0 6px; }
+.caption .big small { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-top: 3px; }
+.caption .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.caption .vs div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+.caption .vs b { display: block; font-size: 20px; color: var(--text); }
+.caption .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.caption .links a { font-size: 14px; color: var(--accent); }
+.caption .d { color: var(--dem-ink); font-weight: 650; } .caption .r { color: var(--rep-ink); font-weight: 650; } .caption .o { color: #c2cad6; font-weight: 650; }
+.caption .note { font-size: 12.5px; color: var(--muted); }
+
+/* the player */
+.player { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  background: rgba(21,26,34,.88); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px 7px 8px; backdrop-filter: blur(6px); }
+.player button { min-width: 80px; }
+.player button.ghost { min-width: 0; padding: 6px 13px; font-size: 18px; line-height: 1; }
+.player #explore { font-size: 14px; padding: 6px 12px; }
+/* the timeline: a thin line with a mark for each scene, inside a taller strip that's easy to click or drag */
+.track { position: relative; width: 200px; height: 4px; background: var(--line); border-radius: 2px; cursor: pointer; touch-action: none; }
+.track::before { content: ""; position: absolute; inset: -12px 0; }
+.track:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+.track i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; pointer-events: none; }
+.track .marks b { position: absolute; top: -3px; width: 2px; height: 10px; margin-left: -1px; background: var(--muted); border-radius: 1px; pointer-events: none; }
+.scene-count { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; min-width: 38px; }
+
+/* phones: the card along the bottom, above a player as wide as the screen */
+@media (max-width: 820px) {
+  .caption { left: 12px; right: 12px; top: auto; bottom: 74px; transform: none; width: auto; max-width: none; padding: 14px 16px; }
+  .caption h1 { font-size: 24px; }
+  .caption h2 { font-size: 18px; }
+  .caption p { font-size: 14px; }
+  .caption .big { font-size: 30px; }
+  .player { width: calc(100% - 24px); max-width: 440px; }
+  .track { flex: 1; width: auto; min-width: 80px; }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0e1116" />
+<!-- Two views of a state side by side (stacked on phones), each a whole view page in a frame with its own look, race and color,
+     moving together. ?a= and ?b= are the two pages' addresses; compare.js keeps them up to date as either side changes. -->
+<title>Compare Views: How America Votes</title>
+<meta name="description" content="Two maps of the same state side by side, moving together: flat, 3D or one dot per voter, any race, either color." />
+<meta name="robots" content="noindex" />
+<link rel="stylesheet" href="style.css?v=ab974c9205" />
+<link rel="stylesheet" href="compare.css?v=9826631cb5" />
+</head>
+<body class="compare-page">
+<header class="compare-bar">
+  <a class="site-home" href="./" title="All states: the U.S. homepage">How America Votes</a>
+  <h1>Compare</h1>
+  <label class="sync" title="Moving either map moves the other to the same place"><input type="checkbox" id="sync" checked /> Move together</label>
+  <button type="button" class="ghost" id="swap" title="Swap the two sides">Swap ⇆</button>
+  <span class="compare-close"><a id="keepA" href="./">Keep the first map</a> <a id="keepB" href="./">Keep the second map</a></span>
+</header>
+<main class="panes">
+  <iframe id="paneA" title="First map"></iframe>
+  <iframe id="paneB" title="Second map"></iframe>
+</main>
+<p class="compare-error" id="error" hidden>These two maps couldn't be opened. <a href="./">Go to the homepage</a>.</p>
+<script type="importmap">
+{ "imports": {
+  "./app.js": "./app.js?v=dadc89e19e",
+  "./busy.js": "./busy.js?v=386b779ab5",
+  "./cities.js": "./cities.js?v=0d0b35869f",
+  "./colors.js": "./colors.js?v=6b728a2102",
+  "./compare.js": "./compare.js?v=318faa6e94",
+  "./dotlook.js": "./dotlook.js?v=f60bd179cf",
+  "./dots-how.js": "./dots-how.js?v=2b9a638ee9",
+  "./dots-worker.js": "./dots-worker.js?v=ceeecc0671",
+  "./dots.js": "./dots.js?v=01ea30f381",
+  "./home.js": "./home.js?v=4003be1cd7",
+  "./map3d.js": "./map3d.js?v=05aec45682",
+  "./misread.js": "./misread.js?v=f15c7d76c7",
+  "./panel.js": "./panel.js?v=5149aad55f",
+  "./places.js": "./places.js?v=c346d0411f",
+  "./player.js": "./player.js?v=3c976be25d",
+  "./precinct-columns.js": "./precinct-columns.js?v=0f09f790a1",
+  "./shade-by-votes.js": "./shade-by-votes.js?v=ef0890a1fa",
+  "./sitenav.js": "./sitenav.js?v=e059a02a7b",
+  "./sourcelist.js": "./sourcelist.js?v=2193e8e9eb",
+  "./sources.js": "./sources.js?v=9431e8015d",
+  "./state.js": "./state.js?v=00724335eb",
+  "./story.js": "./story.js?v=331f6ce2a8",
+  "./viewbar.js": "./viewbar.js?v=2162491b04",
+  "./volume.js": "./volume.js?v=6bc7e429a8",
+  "./compare.css": "./compare.css?v=9826631cb5",
+  "./dotlook.css": "./dotlook.css?v=74c9d9598d",
+  "./flight.css": "./flight.css?v=57a5930251",
+  "./home.css": "./home.css?v=d8041113cd",
+  "./misread.css": "./misread.css?v=827456104e",
+  "./shade-by-votes.css": "./shade-by-votes.css?v=954c25c5fc",
+  "./sources.css": "./sources.css?v=fb32e4ccd5",
+  "./story.css": "./story.css?v=f4448ec5e4",
+  "./style.css": "./style.css?v=ab974c9205",
+  "./voters.css": "./voters.css?v=587adb2f13",
+  "./why.css": "./why.css?v=ef8e440c7a"
+} }
+</script>
+<script type="module" src="compare.js?v=318faa6e94"></script>
+<script id="gc" data-goatcounter="https://texaslooksred.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

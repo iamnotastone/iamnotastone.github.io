@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0e1116" />
+<title>Shade by Votes: Texas 2026</title>
+<meta name="description" content="The 2026 U.S. Senate race in Texas, county by county, colored three ways: by each county's vote share, as usual; by how many votes its lead was worth; and by its two parties' votes mixed, blue through purple to red, faint where few people voted." />
+<link rel="canonical" href="https://iamnotastone.com/usavote/shade-by-votes.html" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="How America Votes" />
+<meta property="og:url" content="https://iamnotastone.com/usavote/shade-by-votes.html" />
+<meta property="og:title" content="Shade by votes: three ways to color a county map" />
+<meta property="og:description" content="The usual county map colors a county of 116 voters darker than one of 783,714. Vote lead and Vote mix shade each county by how much its votes counted." />
+<meta property="og:image" content="https://iamnotastone.com/usavote/share.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="stylesheet" href="style.css?v=ab974c9205" />
+<link rel="stylesheet" href="why.css?v=ef8e440c7a" />
+<link rel="stylesheet" href="shade-by-votes.css?v=954c25c5fc" />
+<script type="importmap">
+{ "imports": {
+  "d3-geo": "https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm",
+  "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm",
+  "./app.js": "./app.js?v=dadc89e19e",
+  "./busy.js": "./busy.js?v=386b779ab5",
+  "./cities.js": "./cities.js?v=0d0b35869f",
+  "./colors.js": "./colors.js?v=6b728a2102",
+  "./compare.js": "./compare.js?v=318faa6e94",
+  "./dotlook.js": "./dotlook.js?v=f60bd179cf",
+  "./dots-how.js": "./dots-how.js?v=2b9a638ee9",
+  "./dots-worker.js": "./dots-worker.js?v=ceeecc0671",
+  "./dots.js": "./dots.js?v=01ea30f381",
+  "./home.js": "./home.js?v=4003be1cd7",
+  "./map3d.js": "./map3d.js?v=05aec45682",
+  "./misread.js": "./misread.js?v=f15c7d76c7",
+  "./panel.js": "./panel.js?v=5149aad55f",
+  "./places.js": "./places.js?v=c346d0411f",
+  "./player.js": "./player.js?v=3c976be25d",
+  "./precinct-columns.js": "./precinct-columns.js?v=0f09f790a1",
+  "./shade-by-votes.js": "./shade-by-votes.js?v=ef0890a1fa",
+  "./sitenav.js": "./sitenav.js?v=e059a02a7b",
+  "./sourcelist.js": "./sourcelist.js?v=2193e8e9eb",
+  "./sources.js": "./sources.js?v=9431e8015d",
+  "./state.js": "./state.js?v=00724335eb",
+  "./story.js": "./story.js?v=331f6ce2a8",
+  "./viewbar.js": "./viewbar.js?v=2162491b04",
+  "./volume.js": "./volume.js?v=6bc7e429a8",
+  "./compare.css": "./compare.css?v=9826631cb5",
+  "./dotlook.css": "./dotlook.css?v=74c9d9598d",
+  "./flight.css": "./flight.css?v=57a5930251",
+  "./home.css": "./home.css?v=d8041113cd",
+  "./misread.css": "./misread.css?v=827456104e",
+  "./shade-by-votes.css": "./shade-by-votes.css?v=954c25c5fc",
+  "./sources.css": "./sources.css?v=fb32e4ccd5",
+  "./story.css": "./story.css?v=f4448ec5e4",
+  "./style.css": "./style.css?v=ab974c9205",
+  "./voters.css": "./voters.css?v=587adb2f13",
+  "./why.css": "./why.css?v=ef8e440c7a"
+} }
+</script>
+</head>
+<body>
+<!-- shade-by-votes.js draws the map and fills the numbers in the text from data/results-2026.json. Each step, as it scrolls into
+     view, fades the map to one of the three colors the state maps have under Color: Vote share, Vote lead or Vote mix.
+     The three buttons under the map do the same by hand. -->
+<div class="page why rel">
+  <a class="back" id="back" href="texas.html">← Texas results</a>
+  <header>
+    <div class="kicker">Three ways to color a county map · 2026 U.S. Senate</div>
+    <h1>Shade by votes, not by percentages</h1>
+    <p class="lead">The usual election map shades each county by its percentage: the bigger the win, the darker the color. That makes a county where a hundred people voted look just as decisive as a big city. Every state map on this site has three choices under <b>Color</b>: <b>Vote share</b>, the usual map; <b>Vote lead</b>, shaded by how many votes each county's lead was worth; and <b>Vote mix</b>, each county's Democratic and Republican votes mixed from blue through purple to red, drawn fainter where few people voted. Here is what each one shows, and what each one hides.</p>
+  </header>
+
+  <div class="rel-body">
+    <figure class="rel-map" id="figure">
+      <div class="rel-mode" aria-live="polite"><span id="modeName">Vote share</span></div>
+      <svg id="map" role="img" aria-label="Map of Texas counties colored by the 2026 U.S. Senate results"></svg>
+      <div class="rel-tip" id="tip" hidden></div>
+      <div class="rel-legends">
+        <div class="rel-legend" id="legPct"></div>
+        <div class="rel-legend" id="legRel"></div>
+        <div class="rel-legend" id="legMix"></div>
+      </div>
+      <div class="rel-controls">
+        <span>Color</span>
+        <div class="seg" role="group" aria-label="Color">
+          <button type="button" data-mode="share" aria-pressed="true">Vote share</button>
+          <button type="button" data-mode="lead" aria-pressed="false">Vote lead</button>
+          <button type="button" data-mode="mix" aria-pressed="false">Vote mix</button>
+        </div>
+      </div>
+    </figure>
+
+    <div class="rel-steps">
+      <section class="rel-step" data-mode="share">
+        <span class="n">1</span>
+        <h2>Vote share: the usual map</h2>
+        <p id="s1">Each county is colored for whoever won it, and shaded by the winner's share: light for a close race, dark for a landslide.</p>
+      </section>
+
+      <section class="rel-step" data-mode="share" data-focus="tiny,big">
+        <span class="n">2</span>
+        <h2>Where it fails: a tiny landslide looks bigger than a city</h2>
+        <p id="s2">A small county that votes one way almost unanimously gets the darkest shade, darker than a big city that won by a huge number of votes.</p>
+      </section>
+
+      <section class="rel-step" data-mode="share" data-focus="dark">
+        <span class="n">3</span>
+        <h2>Where it fails: dark ink, few votes</h2>
+        <p id="s3">The darkest counties are mostly the emptiest. They cover a lot of the map but cast few of its votes.</p>
+      </section>
+
+      <section class="rel-step" data-mode="share" data-focus="close">
+        <span class="n">4</span>
+        <h2>Where it fails: a big, close county looks like nothing</h2>
+        <p id="s4">A close race gets the lightest shade, even when the county is so big that a narrow win is worth tens of thousands of votes.</p>
+      </section>
+
+      <section class="rel-step" data-mode="lead">
+        <span class="n">5</span>
+        <h2>Vote lead</h2>
+        <p id="s5">Now each county is shaded by its lead in votes: the winner's votes minus the runner-up's. The more votes a county added to its winner's statewide total, the darker it is.</p>
+        <p class="rel-how">The shading is on a square-root scale, the way a circle's area is scaled on a bubble map, so a county with a quarter of the biggest lead is half as dark. Without it, every county but a handful would be white.</p>
+      </section>
+
+      <section class="rel-step" data-mode="lead" data-focus="tiny,big">
+        <span class="n">6</span>
+        <h2>Now the city outweighs the tiny landslide</h2>
+        <p id="s6">The small county fades out, and the city is among the darkest on the map.</p>
+      </section>
+
+      <section class="rel-step" data-mode="lead" data-focus="dark">
+        <span class="n">7</span>
+        <h2>The empty counties fade</h2>
+        <p id="s7">The counties that were the darkest red now barely show, because together they added few votes.</p>
+      </section>
+
+      <section class="rel-step" data-mode="lead" data-focus="none">
+        <span class="n">8</span>
+        <h2>What Vote lead hides</h2>
+        <p id="s8">No color scale shows everything. This one leaves out how a county split.</p>
+        <ul class="rel-list">
+          <li>A pale county may still have voted 9 to 1. It just didn't have many voters. Press Vote share to see its percentage.</li>
+          <li id="s8b">A big county can be dark with a modest win, because its lead is measured in votes.</li>
+          <li>Size on the map still isn't people: a big pale county and a small dark one are drawn as big as their land.</li>
+        </ul>
+        <p>Vote share says how a county split; Vote lead says how much that split counted. The third color tries to show both at once.</p>
+      </section>
+
+      <section class="rel-step" data-mode="mix">
+        <span class="n">9</span>
+        <h2>Vote mix</h2>
+        <p id="s9">Each county mixes its Democratic and Republican votes into one color, blue through purple to red, and is drawn fainter the fewer votes it cast.</p>
+        <p class="rel-how">Three choices keep this readable. The hues from red through purple to blue are evenly spaced in OKLCH, a color space made to match how people see, and each is as strong as a screen can show, so an even county is a vivid purple rather than a muddy one. (At full strength, blue is a darker color than red or purple on any screen; compare a county with the top row of the key, not with its neighbors.) Fewer voters means more see-through, down to nearly the background, but never all the way: the smallest is still 12% solid, so up close you can still make out its hue. How solid a county is goes on a square-root scale, like Vote lead's. Other candidates' votes are left out of the mix. Read it with the key: the split across, votes cast down.</p>
+      </section>
+
+      <section class="rel-step" data-mode="mix" data-focus="tiny,big">
+        <span class="n">10</span>
+        <h2>The tiny landslide keeps its color, but faintly</h2>
+        <p id="s10">The small county still shows which way it went, but faintly; the city shows at full strength.</p>
+      </section>
+
+      <section class="rel-step" data-mode="mix" data-focus="close">
+        <span class="n">11</span>
+        <h2>The big, close county shows as close, and as big</h2>
+        <p id="s11">A close race in a big county is purple at nearly full strength: a narrow win, among a lot of voters.</p>
+      </section>
+
+      <section class="rel-step" data-mode="mix" data-focus="none">
+        <span class="n">12</span>
+        <h2>Which one to use</h2>
+        <ul class="rel-list">
+          <li><b>Vote share</b> shows how each county split. It hides how many people voted, so empty land looks as decisive as a city.</li>
+          <li><b>Vote lead</b> shows how many votes each county added to its winner's total. It hides how a county split.</li>
+          <li><b>Vote mix</b> shows the split as a color, from blue through purple to red, and the votes cast as how solid that color is. It leaves out other candidates, and it is more to read, so check the key.</li>
+        </ul>
+        <p>On the state maps, Vote lead and Vote mix are for the flat map. In 3D, each column's height already shows the votes cast, so the colors go back to Vote share. Hover over any county, here or on a state map, for its exact numbers.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="next">
+    <h2>See it for yourself</h2>
+    <div class="cards">
+      <a class="link-card" id="tryAll" href="texas.html?race=u-s-senate&amp;color=mix"><b id="tryAllName">Try all three on Texas →</b><span>Every state map has Vote share, Vote lead and Vote mix under Color.</span></a>
+      <a class="link-card" href="texas.html?race=u-s-senate&amp;look=dots"><b>Texas in Dots →</b><span>One dot per voter. Zoom from the whole state down to a neighborhood.</span></a>
+      <a class="link-card" href="misread.html"><b>Misreading the Map →</b><span>Why the flat map looks red, step by step, with the dots.</span></a>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p id="src">Results: Texas Secretary of State, election night returns, unofficial until the state canvass.</p>
+    <p>County boundaries: U.S. Census Bureau, via <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener">us-atlas</a>. This page counts visits with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, which uses no cookies and does not collect personal data.</p>
+    <p><a href="sources.html">Sources and credits for every state →</a> · <a href="about.html">About me →</a></p>
+  </footer>
+</div>
+<script type="module" src="shade-by-votes.js?v=ef0890a1fa"></script>
+<script id="gc" data-goatcounter="https://texaslooksred.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0e1116" />
+<title>How America Votes</title>
+<!-- Older links to the Texas map used this address with ?race= or ?voters= -->
+<script>if (/[?&](race|voters)=/.test(location.search)) location.replace('texas.html' + location.search);</script>
+<meta name="description" content="Election results mapped county by county and voter by voter, one state at a time." />
+<link rel="canonical" href="https://iamnotastone.com/usavote/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="How America Votes" />
+<meta property="og:url" content="https://iamnotastone.com/usavote/" />
+<meta property="og:title" content="How America Votes" />
+<meta property="og:description" content="Election results mapped county by county and voter by voter, one state at a time." />
+<meta name="twitter:card" content="summary" />
+<link rel="stylesheet" href="style.css?v=ab974c9205" />
+<link rel="stylesheet" href="home.css?v=d8041113cd" />
+<script type="importmap">
+{ "imports": {
+  "d3-geo": "https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm",
+  "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm",
+  "./app.js": "./app.js?v=dadc89e19e",
+  "./busy.js": "./busy.js?v=386b779ab5",
+  "./cities.js": "./cities.js?v=0d0b35869f",
+  "./colors.js": "./colors.js?v=6b728a2102",
+  "./compare.js": "./compare.js?v=318faa6e94",
+  "./dotlook.js": "./dotlook.js?v=f60bd179cf",
+  "./dots-how.js": "./dots-how.js?v=2b9a638ee9",
+  "./dots-worker.js": "./dots-worker.js?v=ceeecc0671",
+  "./dots.js": "./dots.js?v=01ea30f381",
+  "./home.js": "./home.js?v=4003be1cd7",
+  "./map3d.js": "./map3d.js?v=05aec45682",
+  "./misread.js": "./misread.js?v=f15c7d76c7",
+  "./panel.js": "./panel.js?v=5149aad55f",
+  "./places.js": "./places.js?v=c346d0411f",
+  "./player.js": "./player.js?v=3c976be25d",
+  "./precinct-columns.js": "./precinct-columns.js?v=0f09f790a1",
+  "./shade-by-votes.js": "./shade-by-votes.js?v=ef0890a1fa",
+  "./sitenav.js": "./sitenav.js?v=e059a02a7b",
+  "./sourcelist.js": "./sourcelist.js?v=2193e8e9eb",
+  "./sources.js": "./sources.js?v=9431e8015d",
+  "./state.js": "./state.js?v=00724335eb",
+  "./story.js": "./story.js?v=331f6ce2a8",
+  "./viewbar.js": "./viewbar.js?v=2162491b04",
+  "./volume.js": "./volume.js?v=6bc7e429a8",
+  "./compare.css": "./compare.css?v=9826631cb5",
+  "./dotlook.css": "./dotlook.css?v=74c9d9598d",
+  "./flight.css": "./flight.css?v=57a5930251",
+  "./home.css": "./home.css?v=d8041113cd",
+  "./misread.css": "./misread.css?v=827456104e",
+  "./shade-by-votes.css": "./shade-by-votes.css?v=954c25c5fc",
+  "./sources.css": "./sources.css?v=fb32e4ccd5",
+  "./story.css": "./story.css?v=f4448ec5e4",
+  "./style.css": "./style.css?v=ab974c9205",
+  "./voters.css": "./voters.css?v=587adb2f13",
+  "./why.css": "./why.css?v=ef8e440c7a"
+} }
+</script>
+</head>
+<body>
+<div class="home">
+  <header class="hero">
+    <div class="hero-text">
+      <h1>How America Votes</h1>
+      <p class="tagline">Election results mapped county by county and voter by voter, one state at a time.</p>
+      <p class="thesis">The usual election map colors land, not people. Texas's 2026 county map came out mostly red, yet the Democrat won the U.S. Senate race statewide. These maps also count how many people voted.</p>
+      <p class="hero-links">
+        <a class="btn" href="why.html">Start here: same election, three maps →</a>
+        <a class="btn ghost" href="#states">Or pick a state ↓</a>
+      </p>
+    </div>
+    <a class="hero-pic" href="why.html" aria-label="Same election, three maps: why the county map looks red">
+      <img src="share.png" width="1200" height="630" alt="Two maps of Texas's 2026 U.S. Senate race. Left, the flat county map, almost all red: the Republican won 214 of 254 counties, 78% of the land. Right, the same counties raised into columns by votes cast: the tall blue columns of Harris, Dallas and Bexar show why the Democrat won the state, 55.1% to 43.0%." />
+    </a>
+  </header>
+  <section class="start" aria-labelledby="start-h">
+    <h2 id="start-h" class="label-heading">Start here</h2>
+    <div id="start" class="start-row"></div>
+  </section>
+  <h2 id="states" class="label-heading states-h">Pick a state</h2>
+  <div class="layout">
+    <div>
+      <div id="map"></div>
+      <p id="status" aria-live="polite"></p>
+    </div>
+    <div id="ready"></div>
+  </div>
+  <section class="all">
+    <h2 class="label-heading">All states</h2>
+    <ul id="list"></ul>
+  </section>
+  <footer class="site-footer">
+    <p>2026 results are unofficial until each state's canvass or certification, except where a state's entry says they're official, and in some states, marked on their pages, ballots were still outstanding. Where dots stand for voters, their spots and colors are estimated.</p>
+    <p>State shapes: U.S. Census Bureau, via <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener">us-atlas</a>. TIGER/Line® is a registered trademark of the Census Bureau; this site uses TIGER/Line data and isn't a Census Bureau product. This page counts visits with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, which uses no cookies and does not collect personal data.</p>
+    <p><a href="sources.html">Sources and credits for every state →</a> · <a href="about.html">About me →</a></p>
+  </footer>
+</div>
+<script type="module" src="home.js?v=4003be1cd7"></script>
+<script id="gc" data-goatcounter="https://texaslooksred.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

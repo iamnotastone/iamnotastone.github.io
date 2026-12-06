@@ -1,0 +1,30 @@
+/* The Sources and About pages. The page column comes from style.css. */
+.src { max-width: 860px; }
+.src h1 { font-size: 40px; line-height: 1.1; }
+.src .lead { font-size: 18px; margin: 0; }
+
+.src > section { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
+.src h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 12px; }
+.src p, .src li { font-size: 15px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+.src p { margin: 0 0 10px; }
+.src ul, .src ol { margin: 0; padding-left: 20px; }
+.src li { margin-bottom: 8px; }
+.src li b { color: var(--text); font-weight: 650; }
+
+.jump { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.jump a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; text-decoration: none; }
+.jump a:hover, .jump a:focus-visible { border-color: var(--accent); background: rgba(242,193,78,.08); }
+
+.state { margin-top: 26px; scroll-margin-top: 16px; }
+.state h3 { font-size: 20px; font-weight: 700; color: var(--text); margin: 0 0 4px; }
+.state .as-of { color: #c5cedb; }
+.state li { font-size: 14px; }
+.state li a { color: #b8c3d4; }
+.state .open { margin: 10px 0 0; display: flex; gap: 18px; font-size: 14px; }
+.state .open a { font-weight: 650; text-decoration: none; }
+.state .open a:hover, .state .open a:focus-visible { text-decoration: underline; }
+
+@media (max-width: 820px) {
+  .src h1 { font-size: 30px; }
+  .src .lead { font-size: 16px; }
+}

@@ -1,0 +1,11 @@
+{
+  "usavote": {
+    "source": "C:/code/usavote",
+    "exclude": ["docs", "scripts", "data/raw", "CLAUDE.md", "README.md", ".gitignore", ".nojekyll"],
+    "rewrite": [
+      ["johnesco.github.io/usavote", "iamnotastone.com/usavote"],
+      ["https://johnesco.github.io/\"", "https://iamnotastone.com/\""],
+      [">johnesco.github.io<", ">iamnotastone.com<"]
+    ]
+  }
+}

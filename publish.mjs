@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Publish a project's web files into this site.
+//
+//   node publish.mjs <project>            copy, commit and push
+//   node publish.mjs <project> --dry-run  show what would be published, change nothing
+//
+// Projects are listed in publish.json:
+//   source   the project's git repo on this machine
+//   exclude  paths in that repo that must never be published (notes, scripts, raw data)
+//   rewrite  [from, to] text replacements applied to .html/.js/.css files, so the
+//            published copy names its own address
+//
+// Only what is COMMITTED in the source repo is published. Uncommitted and
+// untracked files are left out.
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const hub = path.dirname(fileURLToPath(import.meta.url));
+const [name, ...flags] = process.argv.slice(2);
+const dryRun = flags.includes('--dry-run');
+const config = JSON.parse(fs.readFileSync(path.join(hub, 'publish.json'), 'utf8'));
+
+if (!name || !config[name]) {
+  console.error(`Usage: node publish.mjs <project> [--dry-run]\nProjects: ${Object.keys(config).join(', ')}`);
+  process.exit(1);
+}
+if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
+  console.error(`Project name "${name}" must be lowercase letters, digits and dashes.`);
+  process.exit(1);
+}
+
+const { source, exclude = [], rewrite = [] } = config[name];
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+
+// What is being published.
+const sha = git(source, 'rev-parse', '--short', 'HEAD');
+const subject = git(source, 'log', '-1', '--format=%s');
+const pending = git(source, 'status', '--porcelain', '--untracked-files=no');
+if (pending) {
+  console.warn(`Note: ${source} has uncommitted changes. They are NOT included:\n${pending}\n`);
+}
+
+// Export the committed files, minus the excluded paths, into a temp folder.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `publish-${name}-`));
+const out = path.join(tmp, 'out');
+fs.mkdirSync(out);
+const pathspec = ['.', ...exclude.map((p) => `:(exclude)${p}`)];
+const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD', '--', ...pathspec], {
+  cwd: source,
+  maxBuffer: 2 ** 31 - 1,
+});
+fs.writeFileSync(path.join(tmp, 'site.tar'), tar);
+execFileSync('tar', ['-xf', '../site.tar'], { cwd: out });
+
+// Rewrite addresses in text files.
+const textFile = /\.(html?|js|mjs|css|xml|txt|webmanifest)$/i;
+let files = 0;
+let bytes = 0;
+let rewritten = 0;
+(function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) { walk(full); continue; }
+    files += 1;
+    bytes += fs.statSync(full).size;
+    if (!rewrite.length || !textFile.test(entry.name)) continue;
+    const before = fs.readFileSync(full, 'utf8');
+    let after = before;
+    for (const [from, to] of rewrite) after = after.split(from).join(to);
+    if (after !== before) { fs.writeFileSync(full, after); rewritten += 1; }
+  }
+})(out);
+
+console.log(`${name} @ ${sha} "${subject}"`);
+console.log(`${files} files, ${(bytes / 1048576).toFixed(1)} MB, addresses rewritten in ${rewritten} files`);
+
+if (!fs.existsSync(path.join(out, 'index.html'))) {
+  console.error('No index.html at the top of the published files. Nothing was changed.');
+  process.exit(1);
+}
+
+if (dryRun) {
+  console.log(`Dry run: nothing changed. Exported copy is in ${out}`);
+  process.exit(0);
+}
+
+// Replace this site's copy, commit and push.
+const hubPending = git(hub, 'status', '--porcelain');
+if (hubPending) {
+  console.error(`This site repo has uncommitted changes. Commit them first:\n${hubPending}`);
+  process.exit(1);
+}
+git(hub, 'pull', '--ff-only', '--quiet');
+const target = path.join(hub, name);
+fs.rmSync(target, { recursive: true, force: true });
+fs.cpSync(out, target, { recursive: true });
+fs.rmSync(tmp, { recursive: true, force: true });
+
+git(hub, 'add', '-A', '--', name);
+if (!git(hub, 'status', '--porcelain', '--', name)) {
+  console.log('Already up to date. Nothing to publish.');
+  process.exit(0);
+}
+git(hub, 'commit', '--quiet', '-m', `Publish ${name} @ ${sha}\n\n${subject}`);
+git(hub, 'push', '--quiet');
+console.log(`Published. Live in about a minute at https://iamnotastone.com/${name}/`);

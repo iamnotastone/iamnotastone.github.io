@@ -266,11 +266,16 @@ function setRace(id) {
   const dWonState = S.dem > S.rep, rMoreLand = S.landR > S.landD;
   const [mapName, mapCnt, mapLand] = rMoreLand ? [nm(R), S.cntR, S.landR] : [nm(D), S.cntD, S.landD];
   const [winName, a, b] = dWonState ? [nm(D), S.dem, S.rep] : [nm(R), S.rep, S.dem];
+  // a third-party candidate who beat the losing major-party candidate (Wyoming's 2026 Governor race): the lead is over them
+  const second = minor.filter(c => c.party !== 'W' && c.votes > b).sort((x, y) => y.votes - x.votes)[0];
+  const loser = dWonState ? R : D, b2 = second ? second.votes : b;
   $('headline').innerHTML =
     `${mapName} ${WON} <b class="hl">${mapCnt} of ${counties.length}</b> counties, which cover <b class="hl">${pct(mapLand, land, 0)}</b> of ${STATE.name}'s land area. ` +
-    `${(dWonState === rMoreLand) ? 'But' : 'And'} ${winName} ${STATE.wonState ?? `${WON} the state`} <b class="hl">${pct(a, S.tot)} to ${pct(b, S.tot)}</b>, a lead of ${fmt(a - b)} votes.`;
+    `${(dWonState === rMoreLand) ? 'But' : 'And'} ${winName} ${STATE.wonState ?? `${WON} the state`} <b class="hl">${pct(a, S.tot)} to ${pct(b2, S.tot)}</b>` +
+    (second ? ` over ${nm(second)} (${PARTY_LONG[second.party] || second.party}), a lead of ${fmt(a - b2)} votes. ${nm(loser)} (${PARTY_SHORT[loser.party]}) was third with ${pct(b, S.tot)}.`
+      : `, a lead of ${fmt(a - b)} votes.`);
   brief = `<b>${mapName}</b> ${WON} ${mapCnt} of ${counties.length} counties (${pct(mapLand, land, 0)} of land) · ` +
-    `<b>${winName}</b> ${STATE.wonState ?? `${WON} the state`} ${(100 * a / S.tot).toFixed(1)}–${(100 * b / S.tot).toFixed(1)}`;
+    `<b>${winName}</b> ${STATE.wonState ?? `${WON} the state`} ${(100 * a / S.tot).toFixed(1)}–${(100 * b2 / S.tot).toFixed(1)}${second ? ` over ${nm(second)}` : ''}`;
 
   const lD = 100 * S.landD / land, vD = 100 * S.votesInD / S.tot;
   const sD = 100 * S.dem / S.tot, sR = 100 * S.rep / S.tot, sO = 100 - sD - sR;

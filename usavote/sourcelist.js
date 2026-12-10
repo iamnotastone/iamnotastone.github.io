@@ -17,8 +17,8 @@ export function sourceItems(state, meta, histMeta) {
       checked against the Statewide Race Summary; 2020–2024: the county file, checked against the district totals). Districts with a single
       candidate that were left off the November ballot (3 in 2010, 72 in 2022) are counted for the party that nominated a candidate, from the
       same sources' party primary results. Texas Senate terms are staggered: the districts up each year are the ones in that year's primaries.`,
-    `Texas Secretary of State, ${a(meta.resultsUrl, 'Election Night Returns, 2026 November General Election')}, county results for statewide races
-      (${a(meta.resultsApi, 'data feed')}), as of ${meta.resultsUpdated}, retrieved ${meta.retrieved}. Unofficial until the state canvass.`,
+    `Texas Secretary of State, ${a(meta.resultsUrl, 'Election Results, 2026 November General Election')}, county results for statewide races
+      (${a(meta.resultsApi, 'data feed')}), as of ${meta.resultsUpdated}, retrieved ${meta.retrieved}. Official results.`,
     `Texas Legislative Council, ${a('https://data.capitol.texas.gov/dataset/vtds', 'VTDs_24PG')} (2024 precinct boundaries, listed by the Council under a ${CC_BY} license; simplified here, with precincts under 10 votes merged) and
       ${a('https://ted.capitol.texas.gov/api/Offices/510/2/vtd', '2024 U.S. Senate results by precinct')}, for 2026's estimated by-precinct columns and for placing 2026's dots within a county.`,
     `Texas Legislative Council, each general election's own precincts, 2008 to 2024, for the by-precinct columns and dots of those years, all listed by the Council

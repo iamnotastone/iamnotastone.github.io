@@ -13,7 +13,7 @@ const TEXAS = {
   parallels: [27.5, 35],
   rotate: [99.5, 0],
   middle: [-99.5, 31],   // a spot near the middle, for measuring miles on the map
-  summary: 'Every general election from 2008 to 2026, county by county. 2026 results are unofficial.',
+  summary: 'Every general election from 2008 to 2026, county by county. 2026 results are official.',
   data: {
     results: 'data/results-2026.json',
     history: 'data/results-history.json',
@@ -43,8 +43,8 @@ const TEXAS = {
   tour: true,            // voters.js has a written tour of this state
   // who publishes the results, and until when they're unofficial (or official: true once the state's site says so)
   authority: 'the Secretary of State',
-  returns: 'election-night returns',
-  unofficialUntil: 'the state canvass',
+  returns: 'official results',
+  official: true,        // its results site marks the Nov. 3 election "OFFICIAL RESULTS", last updated Dec. 8, 2026 (saved 2026-12-08; docs/PIPELINE.md, Part 2.1)
   // 2026's precincts: its votes by precinct aren't out yet, so each race is estimated on the 2024 lines from the 2024 U.S.
   // Senate's pattern (data/precincts.json.gz). The years in precinctYears use their own precincts instead.
   base: {
@@ -116,11 +116,9 @@ const KANSAS = {
   tour: false,
   authority: 'the Kansas Secretary of State',
   returns: 'unofficial results',
-  unofficialUntil: 'the State Board of Canvassers certifies them, due by Dec. 1, 2026',
-  // Provisional ballots aren't counted yet and some margins are under 1%, so the pages say who leads, not who won (docs/records/kansas.md)
-  won: 'led',
-  winner: 'leader',
-  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. Per the Secretary of State, they don't include provisional ballots, which counties count in their canvass by Nov. 16, 2026, or votes for write-in candidates, so totals can change.",
+  unofficialUntil: "the Secretary of State posts official county figures. Its official statewide totals, posted Dec. 1, 2026, are higher, since they include provisional ballots, and name the same winner in every race shown here",
+  // The official statewide totals (Dec. 1, 2026) have no county figures, so the map keeps election night's; every race's leader there won (docs/records/kansas.md)
+  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. Per the Secretary of State, they don't include provisional ballots, which counties counted in their canvass, or votes for write-in candidates, so they're lower than the official totals.",
   otherVotes: 'third-party votes',
   twoCandidates: "Two candidates on the ballot. Write-ins aren't in these results.",
   // The precinct votes here are for a race that isn't on these pages, so no race's precinct columns are as counted; raceId matches nothing
@@ -177,7 +175,7 @@ const OHIO = {
   rotate: [82.7, 0],
   middle: [-82.7, 40.2],
   radiusScaleAt: [-82.7, 40.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Unofficial and partial, with ballots still outstanding.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   data: {
     results: 'data/oh/results-2026.json',
     history: null,
@@ -186,17 +184,13 @@ const OHIO = {
     land: 'data/oh/landmask.bin.gz',
     cities: 'data/oh/cities.json',
   },
-  results: { href: 'ohio.html', title: 'See the results', text: 'U.S. Senate, governor and the other statewide races in 2026, unofficial and partial. Flat or 3D by county, or Dots, one per voter.' },
+  results: { href: 'ohio.html', title: 'See the results', text: 'U.S. Senate, governor and the other statewide races in 2026. Flat or 3D by county, or Dots, one per voter.' },
   flights: [],
   tour: false,
   authority: 'the Ohio Secretary of State',
-  returns: 'unofficial, partial returns',
-  unofficialUntil: 'the Secretary of State certifies them',
-  // Ballots are outstanding, so a lead isn't yet a win, and "all precincts reporting" alone would mislead (app.js has the wording for other states)
-  won: 'led',
-  winner: 'leader',
-  wonState: 'led the count so far',
-  reporting: (meta, fmt) => `with all precincts reporting but ${fmt(meta.ballotsOutstanding)} ballots outstanding (${fmt(meta.uocavaOutstanding)} UOCAVA absentee, ${fmt(meta.provisionalOutstanding)} provisional). County boards count those during the official canvass if they arrive in time and qualify, so these totals will change`,
+  returns: 'official results',
+  official: true,        // the Secretary of State's official canvass, dated Dec. 6, 2026, saved 2026-12-08 (docs/records/ohio.md)
+  reporting: (meta, fmt) => `from the official canvass, with ${fmt(meta.ballotsCounted)} ballots counted in all 88 counties`,
   base: null,            // no precinct results or shapes here (docs/records/ohio.md)
 };
 
@@ -209,7 +203,7 @@ const IOWA = {
   rotate: [93.4, 0],
   middle: [-93.4, 42],
   radiusScaleAt: [-93.4, 42], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   data: {
     results: 'data/ia/results-2026.json',
     history: null,
@@ -224,8 +218,8 @@ const IOWA = {
   flights: [],
   tour: false,
   authority: 'the Iowa Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the state canvass',
+  returns: 'official results',
+  official: true,        // its results site's header reads "Official Results" (saved 2026-12-08; docs/records/iowa.md)
   base: null,            // no precinct results or shapes here (docs/records/iowa.md)
 };
 
@@ -238,7 +232,7 @@ const NEW_MEXICO = {
   rotate: [106, 0],
   middle: [-106, 34.2],
   radiusScaleAt: [-106, 34.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   data: {
     results: 'data/nm/results-2026.json',
     history: null,
@@ -253,8 +247,8 @@ const NEW_MEXICO = {
   flights: [],
   tour: false,
   authority: 'the New Mexico Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the State Canvassing Board declares them, due Nov. 24, 2026',
+  returns: 'official results',
+  official: true,        // its results page reads "Official Results", last updated Nov. 24, 2026 (saved 2026-12-08; docs/records/new-mexico.md)
   votesCounted: 'the total votes cast in the selected race in each county, counting every candidate on the ballot. New Mexico counts write-ins only for declared write-in candidates, and these results list none in these races.',
   // U.S. House: the site hides a county's figure where fewer than 5 voters cast a ballot (docs/records/new-mexico.md)
   chamberTotals: `County figures add up to the district totals the Secretary of State publishes, except where the state hides a county's figure because fewer than 5 voters cast a ballot there: that figure is left out of its county here and still counted in its district's total.`,
@@ -288,7 +282,7 @@ const IDAHO = {
   tour: false,
   authority: 'the Idaho Secretary of State',
   returns: 'unofficial returns',
-  unofficialUntil: 'the State Board of Canvassers certifies them, due by Nov. 24, 2026',
+  unofficialUntil: "the Secretary of State's results site marks them official. Its counts were last updated Dec. 3, 2026, and on Dec. 8 it still called them unofficial",
   otherVotes: 'independent, third-party and write-in votes',
   base: null,            // no precinct results or shapes here (docs/records/idaho.md)
 };
@@ -333,7 +327,7 @@ const GEORGIA = {
   rotate: [83.2, 0],
   middle: [-83.2, 32.7],
   radiusScaleAt: [-83.2, 32.7], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Unofficial and partial, with some ballots still to report.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   data: {
     results: 'data/ga/results-2026.json',
     history: null,
@@ -344,17 +338,12 @@ const GEORGIA = {
     districts: { 'u-s-house': { url: 'data/ga/districts/u-s-house.json.gz', years: [2026] } }, // By district (docs/PIPELINE.md, Part 10)
     districtSource: CD119_SOURCE,
   },
-  results: { href: 'georgia.html', title: 'See the results', text: 'U.S. Senate, Governor and the other statewide races in 2026, unofficial and partial. Flat or 3D, by county or district, or Dots, one per voter.' },
+  results: { href: 'georgia.html', title: 'See the results', text: 'U.S. Senate, Governor and the other statewide races in 2026. Flat or 3D, by county or district, or Dots, one per voter.' },
   flights: [],
   tour: false,
   authority: 'the Georgia Secretary of State',
-  returns: 'unofficial, partial returns',
-  unofficialUntil: 'the state certifies them',
-  // Some counties' provisional ballots and part of Fulton's absentee ballots aren't reported yet, so a lead isn't yet a win (docs/records/georgia.md)
-  won: 'led',
-  winner: 'leader',
-  wonState: 'led the count so far',
-  reporting: (meta, fmt) => `with ${fmt(meta.reporting.precinctsReporting)} of ${fmt(meta.reporting.precincts)} precincts reporting in all ${fmt(meta.reporting.counties)} counties. The state's file doesn't yet have provisional ballots from ${meta.reporting.provisionalNames} counties, and has only part of ${meta.reporting.absenteeNames} County's absentee ballots, so these totals can change`,
+  returns: 'official results',
+  official: true,        // its results site marks them "OFFICIAL RESULTS", last updated Nov. 20, 2026 (saved 2026-12-08; docs/records/georgia.md)
   votesCounted: "the votes reported in the selected race in each county, for the two candidates on the ballot. The Secretary of State's file lists no write-in votes in these races.",
   twoCandidates: "Two candidates on the ballot. The Secretary of State's file lists no write-in votes in these races.",
   base: null,            // county only: too few 2026 precincts reach a 2020 voting district clearly (docs/records/georgia.md)
@@ -369,7 +358,7 @@ const CALIFORNIA = {
   rotate: [119.3, 0],
   middle: [-119.3, 37.2],
   radiusScaleAt: [-119.3, 37.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Unofficial and partial: about 3 million ballots were still to be counted.',
+  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial until the state certifies them by Dec. 11, 2026.',
   defaultRace: 'governor', // no U.S. Senate race in California in 2026 (docs/records/california.md)
   data: {
     results: 'data/ca/results-2026.json',
@@ -379,17 +368,13 @@ const CALIFORNIA = {
     land: 'data/ca/landmask.bin.gz',
     cities: 'data/ca/cities.json',
   },
-  results: { href: 'california.html', title: 'See the results', text: 'Governor and the other statewide races between a Democrat and a Republican in 2026, unofficial and partial. Flat or 3D by county, or Dots, one per voter.' },
+  results: { href: 'california.html', title: 'See the results', text: 'Governor and the other statewide races between a Democrat and a Republican in 2026. Flat or 3D by county, or Dots, one per voter.' },
   flights: [],
   tour: false,
   authority: 'the California Secretary of State',
-  returns: 'unofficial, partial returns',
+  returns: 'unofficial returns',
   unofficialUntil: 'the Secretary of State certifies them, by Dec. 11, 2026',
-  // Counting goes on for weeks here, so a lead isn't yet a win (docs/records/california.md)
-  won: 'led',
-  winner: 'leader',
-  wonState: 'led the count so far',
-  reporting: (meta, fmt) => `with every precinct reporting, but counties estimated ${fmt(meta.reporting.ballotsRemaining)} ballots still to process as of ${meta.reporting.remainingAsOf} (beside ${fmt(meta.reporting.ballotsProcessed)} processed), so these totals will change`,
+  reporting: (meta, fmt) => `with every precinct reporting. Counties were due to report their final results by Dec. 4`,
   votesCounted: "the votes reported in the selected race in each county, for the two candidates on the ballot. The state's results list no write-in votes.",
   twoCandidates: "Two candidates on the ballot. The state's results list no write-in votes.",
   base: null,            // no precinct results or shapes here (docs/records/california.md)
@@ -405,7 +390,7 @@ const RHODE_ISLAND = {
   rotate: [71.5, 0],
   middle: [-71.5, 41.6],
   radiusScaleAt: [-71.5, 41.6], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, with cities and towns added up by county. Unofficial and partial.',
+  summary: 'The Nov. 3, 2026 general election, with cities and towns added up by county. Official results.',
   data: {
     results: 'data/ri/results-2026.json',
     history: null,
@@ -416,17 +401,13 @@ const RHODE_ISLAND = {
     districts: { 'u-s-house': { url: 'data/ri/districts/u-s-house.json.gz', years: [2026] } }, // By district (docs/PIPELINE.md, Part 10)
     districtSource: CD119_SOURCE,
   },
-  results: { href: 'rhode-island.html', title: 'See the results', text: 'U.S. Senate and the other statewide races between a Democrat and a Republican in 2026, unofficial and partial. Flat or 3D, by county or district, or Dots, one per voter.' },
+  results: { href: 'rhode-island.html', title: 'See the results', text: 'U.S. Senate and the other statewide races between a Democrat and a Republican in 2026. Flat or 3D, by county or district, or Dots, one per voter.' },
   flights: [],
   tour: false,
   authority: 'the Rhode Island elections board', // the pages add 's; the board's own name ends in "Elections"
-  returns: 'unofficial, partial returns',
-  unofficialUntil: 'the Board of Elections certifies them',
-  // Some precincts are marked partly reported, so a lead isn't yet a win (docs/records/rhode-island.md)
-  won: 'led',
-  winner: 'leader',
-  wonState: 'led the count so far',
-  reporting: (meta, fmt) => `with all ${meta.reporting.towns} cities and towns reporting, added up here by county, though the Board marks ${meta.reporting.precinctsPartlyReported} of ${meta.reporting.precincts} precincts as partly reported, so these totals can change. The Board's U.S. Senate totals also include ${fmt(meta.reporting.federalOnlySenateVotes)} votes on federal-only ballots, which belong to no town and aren't on this map`,
+  returns: 'official results',
+  official: true,        // its results site marks them "OFFICIAL RESULTS", last updated Nov. 25, 2026, every precinct reported (saved 2026-12-08; docs/records/rhode-island.md)
+  reporting: (meta, fmt) => `with all ${meta.reporting.towns} cities and towns reporting, added up here by county. The Board's U.S. Senate totals also include ${fmt(meta.reporting.federalOnlySenateVotes)} votes on federal-only ballots, which belong to no town and aren't on this map`,
   otherVotes: 'independent and write-in votes',
   chamberTotals: `Each district's figures are its cities and towns added up. Ballots cast for federal offices only belong to no town, so they are left out of the counties and the districts alike, as in the statewide races.`,
   base: null,            // no precinct results or shapes here (docs/records/rhode-island.md)
@@ -443,7 +424,7 @@ const VERMONT = {
   rotate: [72.5, 0],
   middle: [-72.5, 43.9],
   radiusScaleAt: [-72.5, 43.9], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, with towns added up by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election, with towns added up by county. Official results.',
   defaultRace: 'governor', // no U.S. Senate race in Vermont in 2026 (docs/records/vermont.md)
   data: {
     results: 'data/vt/results-2026.json',
@@ -457,8 +438,8 @@ const VERMONT = {
   flights: [],
   tour: false,
   authority: 'the Vermont Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the state canvassing committee certifies them',
+  returns: 'official results',
+  official: true,        // its results site marks the election official, last updated Nov. 17, 2026 (saved 2026-12-08; docs/records/vermont.md)
   reporting: (meta, fmt) => `with all ${meta.reporting.towns} towns reporting, added up here by county`,
   votesCounted: 'the votes reported in the selected race in each county, for every candidate on the ballot and write-ins. Blank votes and overvotes aren\'t counted.',
   base: null,            // no precinct results or shapes here (docs/records/vermont.md)
@@ -534,7 +515,7 @@ const VIRGINIA = {
   rotate: [79.4, 0],
   middle: [-79.4, 38.0],
   radiusScaleAt: [-79.4, 38.0], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 U.S. Senate race and U.S. House, by county and independent city. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 U.S. Senate race and U.S. House, by county and independent city. Official results.',
   data: {
     results: 'data/va/results-2026.json',
     history: null,
@@ -547,8 +528,8 @@ const VIRGINIA = {
   flights: [],
   tour: false,
   authority: 'the Virginia elections department', // the pages add 's; the department's own name ends in "Elections"
-  returns: 'unofficial returns',
-  unofficialUntil: 'the State Board of Elections certifies them',
+  returns: 'official results',
+  official: true,        // its results site marks them "OFFICIAL RESULTS", last updated Dec. 7, 2026 (saved 2026-12-08; docs/records/virginia.md)
   votesCounted: 'the votes reported in the selected race in each county or city, for every candidate on the ballot, write-ins included.',
   base: null,            // no precinct shapes here (docs/records/virginia.md)
 };
@@ -624,7 +605,7 @@ const CONNECTICUT = {
   rotate: [72.7, 0],
   middle: [-72.7, 41.6],
   radiusScaleAt: [-72.7, 41.6], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election: Governor and the other statewide races, and U.S. House, with towns added up by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election: Governor and the other statewide races, and U.S. House, with towns added up by county. Official results.',
   defaultRace: 'governor', // no U.S. Senate race in Connecticut in 2026
   data: {
     results: 'data/ct/results-2026.json',
@@ -638,8 +619,8 @@ const CONNECTICUT = {
   flights: [],
   tour: false,
   authority: 'the Connecticut Secretary of the State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the state canvass is complete',
+  returns: 'official results',
+  official: true,        // every town's status reads "( Official Results )" (saved 2026-12-08; docs/records/connecticut.md)
   reporting: (meta, fmt) => `with all ${meta.reporting.precincts} towns reporting, added up here by county`,
   votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot and write-ins, added up from its towns. A candidate nominated by more than one party has their lines added together. Blank votes and overvotes aren't counted.",
   base: null,            // no precinct results or shapes here (docs/records/connecticut.md)
@@ -680,7 +661,74 @@ const DELAWARE = {
 // Louisiana's are parishes; Virginia's names already say "County" or "City", so its word is empty.
 export const countyLabel = c => { const w = STATE.countyWord ?? 'County'; return w ? `${c.name} ${w}` : c.name; };
 
-export const STATES = [TEXAS, OKLAHOMA, KANSAS, SOUTH_CAROLINA, OHIO, IOWA, NEW_MEXICO, IDAHO, GEORGIA, SOUTH_DAKOTA, CALIFORNIA, RHODE_ISLAND, VERMONT, WEST_VIRGINIA, LOUISIANA, VIRGINIA, ALABAMA, NEW_HAMPSHIRE, CONNECTICUT, DELAWARE];
+const NEW_JERSEY = {
+  slug: 'new-jersey',
+  name: 'New Jersey',
+  mapLabel: 'NJ',        // the full name doesn't fit inside the state on the homepage map
+  fips: '34',
+  countyCount: 21,
+  parallels: [39.4, 40.9], // scripts/build_landmask.py must use the same values
+  rotate: [74.6, 0],
+  middle: [-74.6, 40.1],
+  radiusScaleAt: [-74.6, 40.1], // where dots.js measures a block's radius
+  summary: 'The Nov. 3, 2026 U.S. Senate and U.S. House races, by county. Official results.',
+  data: {
+    results: 'data/nj/results-2026.json',
+    history: null,
+    precincts: 'data/nj/blocks.json.gz', // one entry per county, for placing dots: same format as Texas's file
+    precinctShapes: null,                // county only: no By precinct view or precinct menu
+    land: 'data/nj/landmask.bin.gz',
+    cities: 'data/nj/cities.json',
+    districts: { 'u-s-house': { url: 'data/nj/districts/u-s-house.json.gz', years: [2026] } }, // By district (docs/PIPELINE.md, Part 10)
+    districtSource: CD119_SOURCE,
+  },
+  results: { href: 'new-jersey.html', title: 'See the results', text: 'U.S. Senate and U.S. House in 2026, official. Flat or 3D, by county or district, or Dots, one per voter.' },
+  flights: [],
+  tour: false,
+  authority: 'the New Jersey elections division', // the pages add 's; the Division's own name ends in "Elections"
+  returns: 'official results',
+  official: true,        // the Division's "Official List" of results, dated Dec. 2, 2026 (saved 2026-12-08; docs/records/new-jersey.md)
+  reporting: (meta, fmt) => `from the Division of Elections' official lists, with ${fmt(meta.ballotsCast)} ballots cast in ${fmt(meta.reporting.precincts)} election districts in all 21 counties`,
+  otherVotes: 'votes for candidates outside the two parties',
+  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. Write-in votes aren't in the Division of Elections' lists and aren't counted here.",
+  statewideTotals: "For every candidate, the county figures add up exactly to the totals in the Division of Elections' official lists.",
+  chamberTotals: "Each district's figures are its counties' figures from the official list, which add up exactly to the district's total there.",
+  base: null,            // no precinct results or shapes here (docs/records/new-jersey.md)
+};
+
+// Wyoming comes from the MIT Election Data and Science Lab's public-domain (CC0) copy of the state's official precinct
+// results, not from the state's own site, whose terms limit reuse (docs/records/wyoming.md)
+const WYOMING = {
+  slug: 'wyoming',
+  name: 'Wyoming',
+  fips: '56',
+  countyCount: 23,
+  parallels: [41.7, 44.3], // scripts/build_landmask.py must use the same values
+  rotate: [107.55, 0],
+  middle: [-107.55, 43.0],
+  radiusScaleAt: [-107.55, 43.0], // where dots.js measures a block's radius
+  summary: 'The Nov. 3, 2026 general election: U.S. Senate, U.S. House, Governor and two more statewide races, by county. Official results.',
+  data: {
+    results: 'data/wy/results-2026.json',
+    history: null,
+    precincts: 'data/wy/blocks.json.gz', // one entry per county, for placing dots: same format as Texas's file
+    precinctShapes: null,                // county only: 29% of votes matched the 2020 Census precincts, under the 90% needed
+    land: 'data/wy/landmask.bin.gz',
+    cities: 'data/wy/cities.json',
+  },
+  results: { href: 'wyoming.html', title: 'See the results', text: 'U.S. Senate, U.S. House, Governor and two more statewide races in 2026, official. Flat or 3D by county, or Dots, one per voter.' },
+  flights: [],
+  tour: false,
+  authority: 'the Wyoming Secretary of State', // the pages add 's
+  returns: "official results in the MIT Election Data and Science Lab's public-domain copy",
+  official: true,        // the state's results page calls them official; MEDSL added Wyoming on Dec. 1, 2026 (docs/records/wyoming.md)
+  reporting: (meta, fmt) => `with all ${fmt(meta.reporting.precincts)} precincts reporting in all 23 counties`,
+  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot, plus write-ins. Undervotes and overvotes aren't counted.",
+  statewideTotals: "Every county's figures match the Secretary of State's official summary exactly, for every candidate and for write-ins, overvotes and undervotes, and each of the five races accounts for the same 191,713 ballots.",
+  base: null,            // no precinct shapes that fit (docs/records/wyoming.md)
+};
+
+export const STATES = [TEXAS, OKLAHOMA, KANSAS, SOUTH_CAROLINA, OHIO, IOWA, NEW_MEXICO, IDAHO, GEORGIA, SOUTH_DAKOTA, CALIFORNIA, RHODE_ISLAND, VERMONT, WEST_VIRGINIA, LOUISIANA, VIRGINIA, ALABAMA, NEW_HAMPSHIRE, CONNECTICUT, DELAWARE, NEW_JERSEY, WYOMING];
 // the dot view: a Look on the state's own page (dotlook.js). Its old pages (voters.html, oklahoma-voters.html and the rest) forward there.
 for (const s of STATES) s.dots = `${s.results.href}?look=dots`;
 export const STATE = STATES.find(s => s.slug === document.documentElement.dataset.state) ?? TEXAS;

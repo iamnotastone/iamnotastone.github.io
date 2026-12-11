@@ -323,7 +323,8 @@ export class PrimeEngine {
      * The block's layout, in this order: the S_* offsets col_hist, col_count,
      * col_gap_sum, col_start, col_end, col_sexy, col_rmax, norm, norm_n, norm_sum,
      * change, change_n, change_sum, run_count, run_first_p, run_first_gap, run_open,
-     * cols_used; then COLS, COL_SLOTS, NORM_BINS, NORM_BIN, CHANGE_RANGE, RUN_MAX.
+     * cols_used; then COLS, COL_SLOTS, NORM_BINS, NORM_BIN, CHANGE_RANGE, RUN_MAX;
+     * then zz_lo, zz_hi, zz_big, zz_h, zz_span, ZZ_BUCKETS.
      * @returns {Float64Array}
      */
     stats_layout() {

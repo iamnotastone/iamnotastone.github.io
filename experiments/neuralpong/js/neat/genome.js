@@ -12,6 +12,12 @@ export class Genome {
     this.fitness = 0;
     this.adjustedFitness = 0;
     this.species = null;
+    // Elites survive unchanged and are re-tested on new serves every
+    // generation; their fitness is the mean over all of those rounds, so one
+    // lucky round cannot keep a mediocre network on top.
+    this.evals = 0;
+    this.fitnessSum = 0;
+    this._net = null; // compiled feedforward plan (rebuilt after structural change)
   }
 
   static resetIdCounter(val = 0) {
@@ -55,6 +61,7 @@ export class Genome {
       }
     }
 
+    innovationTracker.reserveNodes(nodeId);
     return g;
   }
 
@@ -66,44 +73,51 @@ export class Genome {
     }
     g.connections = this.connections.map(c => c.clone());
     g.fitness = this.fitness;
+    g.evals = this.evals;
+    g.fitnessSum = this.fitnessSum;
     return g;
+  }
+
+  // Build the evaluation order once; activate() runs tens of thousands of
+  // times per generation, so it must not sort/filter on every call.
+  _compile() {
+    const nodes = [...this.nodes.values()];
+    const byId = (x, y) => x.id - y.id;
+    const order = nodes
+      .filter(n => n.type !== NODE_TYPE.INPUT && n.type !== NODE_TYPE.BIAS)
+      .sort((x, y) => x.layer - y.layer);
+    const incoming = new Map(order.map(n => [n.id, []]));
+    for (const conn of this.connections) {
+      if (!conn.enabled) continue;
+      const src = this.nodes.get(conn.inNode);
+      const list = incoming.get(conn.outNode);
+      if (src && list) list.push({ src, conn });
+    }
+    this._net = {
+      inputs: nodes.filter(n => n.type === NODE_TYPE.INPUT).sort(byId),
+      bias: nodes.filter(n => n.type === NODE_TYPE.BIAS),
+      outputs: nodes.filter(n => n.type === NODE_TYPE.OUTPUT).sort(byId),
+      steps: order.map(node => ({ node, links: incoming.get(node.id) })),
+    };
+    return this._net;
   }
 
   // Feedforward activation
   activate(inputs) {
-    // Set input activations
-    const inputNodes = this.getNodesByType(NODE_TYPE.INPUT);
-    const biasNodes = this.getNodesByType(NODE_TYPE.BIAS);
+    const net = this._net || this._compile();
 
     for (let i = 0; i < inputs.length; i++) {
-      if (inputNodes[i]) inputNodes[i].activation = inputs[i];
+      if (net.inputs[i]) net.inputs[i].activation = inputs[i];
     }
-    for (const b of biasNodes) {
-      b.activation = 1.0;
-    }
+    for (const b of net.bias) b.activation = 1.0;
 
-    // Sort nodes by layer for feedforward
-    const sortedNodes = [...this.nodes.values()].sort((a, b) => a.layer - b.layer);
-
-    // Calculate activations layer by layer
-    for (const node of sortedNodes) {
-      if (node.type === NODE_TYPE.INPUT || node.type === NODE_TYPE.BIAS) continue;
-
+    for (const { node, links } of net.steps) {
       let sum = 0;
-      for (const conn of this.connections) {
-        if (conn.outNode === node.id && conn.enabled) {
-          const inNode = this.nodes.get(conn.inNode);
-          if (inNode) {
-            sum += inNode.activation * conn.weight;
-          }
-        }
-      }
+      for (const { src, conn } of links) sum += src.activation * conn.weight;
       node.activation = activate(sum);
     }
 
-    // Read output activations
-    const outputNodes = this.getNodesByType(NODE_TYPE.OUTPUT);
-    return outputNodes.map(n => n.activation);
+    return net.outputs.map(n => n.activation);
   }
 
   getNodesByType(type) {
@@ -112,9 +126,19 @@ export class Genome {
       .sort((a, b) => a.id - b.id);
   }
 
+  // Record one evaluation round; fitness becomes the running mean
+  recordFitness(value) {
+    this.evals++;
+    this.fitnessSum += value;
+    this.fitness = this.fitnessSum / this.evals;
+  }
+
   // --- Mutation ---
 
   mutate(innovationTracker) {
+    this._net = null;
+    this.evals = 0;
+    this.fitnessSum = 0;
     if (Math.random() < NEAT.WEIGHT_MUTATE_RATE) {
       this.mutateWeights();
     }
@@ -134,6 +158,7 @@ export class Genome {
 
   mutateWeights() {
     for (const conn of this.connections) {
+      if (Math.random() >= NEAT.WEIGHT_GENE_RATE) continue;
       if (Math.random() < NEAT.WEIGHT_PERTURB_RATE) {
         conn.weight += (Math.random() * 2 - 1) * NEAT.WEIGHT_PERTURB_STRENGTH;
       } else {
@@ -190,7 +215,8 @@ export class Genome {
     const outNode = this.nodes.get(conn.outNode);
     const newLayer = (inNode.layer + outNode.layer) / 2;
 
-    const newNodeId = Math.max(...[...this.nodes.keys()]) + 1;
+    let newNodeId = innovationTracker.getSplitNode(conn.innovation);
+    if (this.nodes.has(newNodeId)) newNodeId = innovationTracker.newNode();
     const newNode = new NodeGene(newNodeId, NODE_TYPE.HIDDEN, newLayer);
     this.nodes.set(newNodeId, newNode);
 
@@ -312,6 +338,8 @@ export class Genome {
       nodes: [...this.nodes.values()].map(n => n.toJSON()),
       connections: this.connections.map(c => c.toJSON()),
       fitness: this.fitness,
+      evals: this.evals,
+      fitnessSum: this.fitnessSum,
     };
   }
 
@@ -319,6 +347,8 @@ export class Genome {
     const g = new Genome();
     g.id = obj.id;
     g.fitness = obj.fitness || 0;
+    g.evals = obj.evals || 0;
+    g.fitnessSum = obj.fitnessSum || 0;
     for (const n of obj.nodes) {
       const node = NodeGene.fromJSON(n);
       g.nodes.set(node.id, node);

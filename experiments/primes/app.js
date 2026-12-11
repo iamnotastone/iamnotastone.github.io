@@ -16,7 +16,8 @@ const STATS_LAYOUT = (() => {
   const names = ["colHist", "colCount", "colGapSum", "colStart", "colEnd", "colSexy", "colRmax",
     "norm", "normN", "normSum", "change", "changeN", "changeSum",
     "runCount", "runFirstP", "runFirstGap", "runOpen", "colsUsed",
-    "COLS", "COL_SLOTS", "NORM_BINS", "NORM_BIN", "CHANGE_RANGE", "RUN_MAX"];
+    "COLS", "COL_SLOTS", "NORM_BINS", "NORM_BIN", "CHANGE_RANGE", "RUN_MAX",
+    "zzLo", "zzHi", "zzBig", "zzH", "zzSpan", "ZZ_BUCKETS"];
   const out = {};
   names.forEach((n, i) => { out[n] = L[i]; });
   return Object.freeze(out);

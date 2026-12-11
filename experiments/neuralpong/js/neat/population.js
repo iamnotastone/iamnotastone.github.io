@@ -9,9 +9,12 @@ export class Population {
     this.species = [];
     this.generation = 0;
     this.innovationTracker = new InnovationTracker();
-    this.bestGenome = null;
+    this.bestGenome = null;   // best fitness ever seen (can be a lucky round)
+    this.champion = null;     // best of the most recent generation
     this.bestFitnessEver = 0;
-    this.history = { best: [], avg: [], speciesCounts: [] };
+    this.history = { best: [], avg: [], speciesCounts: [], returnBest: [], returnAvg: [] };
+    this.milestones = [];
+    this.compatThreshold = NEAT.COMPAT_THRESHOLD;
   }
 
   initialize(size = NEAT.POPULATION_SIZE) {
@@ -33,7 +36,7 @@ export class Population {
     for (const genome of this.genomes) {
       let placed = false;
       for (const sp of this.species) {
-        if (sp.isCompatible(genome)) {
+        if (sp.isCompatible(genome, this.compatThreshold)) {
           sp.addMember(genome);
           placed = true;
           break;
@@ -51,11 +54,11 @@ export class Population {
 
     // Adjust compatibility threshold toward target species count
     if (this.species.length < NEAT.TARGET_SPECIES) {
-      NEAT.COMPAT_THRESHOLD -= NEAT.COMPAT_MODIFIER;
+      this.compatThreshold *= 1 - NEAT.COMPAT_MODIFIER;
     } else if (this.species.length > NEAT.TARGET_SPECIES) {
-      NEAT.COMPAT_THRESHOLD += NEAT.COMPAT_MODIFIER;
+      this.compatThreshold *= 1 + NEAT.COMPAT_MODIFIER;
     }
-    NEAT.COMPAT_THRESHOLD = Math.max(0.3, NEAT.COMPAT_THRESHOLD);
+    this.compatThreshold = Math.max(NEAT.COMPAT_MIN, this.compatThreshold);
   }
 
   evolve() {
@@ -67,14 +70,16 @@ export class Population {
     }
 
     // Remove stagnant species (keep at least the best one)
+    // Remove stagnant species, but never the one holding this generation's
+    // best network: once fitness saturates every species looks "stagnant",
+    // and culling them all would throw away the solution.
     if (this.species.length > 1) {
-      // Sort by best fitness descending so the best species is first
-      this.species.sort((a, b) => b.bestFitness - a.bestFitness);
+      const top = sp => (sp.members.length ? sp.members[0].fitness : -Infinity);
+      this.species.sort((a, b) => top(b) - top(a));
       const bestSpecies = this.species[0];
-      this.species = this.species.filter(sp => sp.staleness < NEAT.STAGNATION_LIMIT);
-      if (this.species.length === 0) {
-        this.species = [bestSpecies];
-      }
+      this.species = this.species.filter(
+        sp => sp === bestSpecies || sp.staleness < NEAT.STAGNATION_LIMIT
+      );
     }
 
     // Track best genome
@@ -96,6 +101,16 @@ export class Population {
       this.bestGenome = genBest.clone();
     }
 
+    // Champion: prefer a network that has proven itself over 2+ rounds, and
+    // trust a long track record over a short one
+    const trust = g => g.fitness - 10 / g.evals;
+    let proven = null;
+    for (const g of this.genomes) {
+      if (g.evals >= 2 && (!proven || trust(g) > trust(proven))) proven = g;
+    }
+    const pick = proven || genBest;
+    if (pick) this.champion = pick.clone();
+
     const avgFitness = this.genomes.length > 0 ? totalFitness / this.genomes.length : 0;
 
     // Record history
@@ -111,12 +126,22 @@ export class Population {
     );
 
     const nextGen = [];
+    const kept = new Set();
 
-    // Elitism: keep best from each species
+    // Global elitism: the overall top networks always survive unchanged
+    const ranked = [...this.genomes].sort((a, b) => b.fitness - a.fitness);
+    for (const g of ranked.slice(0, NEAT.GLOBAL_ELITES)) {
+      kept.add(g);
+      nextGen.push(g.clone());
+    }
+
+    // Species elitism: keep best from each species
     for (const sp of this.species) {
       if (sp.members.length > 0) {
         sp.sortByFitness();
         for (let i = 0; i < Math.min(NEAT.ELITISM, sp.members.length); i++) {
+          if (kept.has(sp.members[i]) || nextGen.length >= NEAT.POPULATION_SIZE) continue;
+          kept.add(sp.members[i]);
           nextGen.push(sp.members[i].clone());
         }
       }
@@ -172,6 +197,7 @@ export class Population {
   }
 
   getBestGenome() {
+    if (this.champion) return this.champion;
     if (!this.bestGenome) {
       // Return best from current genomes
       let best = this.genomes[0];
@@ -190,7 +216,10 @@ export class Population {
       innovation: this.innovationTracker.toJSON(),
       bestGenome: this.bestGenome ? this.bestGenome.toJSON() : null,
       bestFitnessEver: this.bestFitnessEver,
+      champion: this.champion ? this.champion.toJSON() : null,
       history: this.history,
+      milestones: this.milestones,
+      compatThreshold: this.compatThreshold,
     };
   }
 
@@ -203,7 +232,13 @@ export class Population {
     if (obj.bestGenome) {
       pop.bestGenome = Genome.fromJSON(obj.bestGenome);
     }
-    pop.history = obj.history || { best: [], avg: [], speciesCounts: [] };
+    if (obj.champion) pop.champion = Genome.fromJSON(obj.champion);
+    pop.history = { ...pop.history, ...(obj.history || {}) };
+    pop.milestones = obj.milestones || [];
+    if (obj.compatThreshold) pop.compatThreshold = obj.compatThreshold;
+    let maxNode = 0;
+    for (const g of pop.genomes) for (const id of g.nodes.keys()) maxNode = Math.max(maxNode, id);
+    pop.innovationTracker.reserveNodes(maxNode + 1);
     pop.speciate();
     return pop;
   }

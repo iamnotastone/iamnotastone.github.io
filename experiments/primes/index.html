@@ -144,6 +144,7 @@
         <optgroup label="Grids & 3D">
           <option value="gap-grid" selected>Gap Grid</option>
           <option value="gap-staircase">Gap Staircase</option>
+          <option value="gap-zigzag">Gap Zigzag</option>
           <option value="ulam-spiral">Ulam Spiral</option>
           <option value="sacks-spiral">Sacks Spiral</option>
         </optgroup>
@@ -163,9 +164,15 @@
           <option value="equal-gap-runs">Equal-Gap Runs</option>
           <option value="gap-residues">Gap Residues</option>
           <option value="gap-shares">Gap Shares</option>
+          <option value="gilbreath">Gilbreath Triangle</option>
+          <option value="prime-chaos">Chaos Game</option>
         </optgroup>
         <optgroup label="Theory checks">
           <option value="prime-pairs">Prime Pairs</option>
+          <option value="gap-pair-hl">Gap Pairs vs Hardy–Littlewood</option>
+          <option value="interval-counts">Primes per Window</option>
+          <option value="prime-race">Prime Race</option>
+          <option value="prime-spectrum">Spectrum of the Primes</option>
           <option value="riemann-staircase">Riemann's Staircase</option>
         </optgroup>
       </select>
@@ -260,7 +267,14 @@
   <script src="modes/sacks-spiral.js"></script>
   <script src="modes/gap-spectrogram.js"></script>
   <script src="modes/gap-staircase.js"></script>
+  <script src="modes/gap-zigzag.js"></script>
   <script src="modes/riemann-staircase.js"></script>
+  <script src="modes/prime-spectrum.js"></script>
+  <script src="modes/gilbreath.js"></script>
+  <script src="modes/prime-chaos.js"></script>
+  <script src="modes/prime-race.js"></script>
+  <script src="modes/gap-pair-hl.js"></script>
+  <script src="modes/interval-counts.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

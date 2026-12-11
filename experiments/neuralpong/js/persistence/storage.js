@@ -1,6 +1,6 @@
 import { TRAINING } from '../config.js';
 
-const STORAGE_KEY = 'neuralpong_save';
+const STORAGE_KEY = 'neuralpong_save_v2';
 
 export function saveState(population, heatmapData) {
   try {

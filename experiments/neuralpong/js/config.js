@@ -27,7 +27,8 @@ export const NEAT = {
   OUTPUTS: 3,
 
   // Mutation rates
-  WEIGHT_MUTATE_RATE: 0.8,
+  WEIGHT_MUTATE_RATE: 0.8,   // chance a child has its weights mutated at all
+  WEIGHT_GENE_RATE: 0.3,     // chance each individual weight is touched
   WEIGHT_PERTURB_RATE: 0.9,
   WEIGHT_PERTURB_STRENGTH: 0.5,
   WEIGHT_RESET_RANGE: 2.0,
@@ -40,11 +41,13 @@ export const NEAT = {
   EXCESS_COEFF: 1.0,
   DISJOINT_COEFF: 1.0,
   WEIGHT_COEFF: 0.4,
-  COMPAT_THRESHOLD: 3.0,
-  COMPAT_MODIFIER: 0.3,
+  COMPAT_THRESHOLD: 3.0,     // starting value; adapts toward TARGET_SPECIES (starting high learns faster)
+  COMPAT_MODIFIER: 0.1,      // threshold is scaled by (1 +/- this) each generation
+  COMPAT_MIN: 0.02,
 
   // Reproduction
   ELITISM: 1,
+  GLOBAL_ELITES: 3,
   SURVIVAL_THRESHOLD: 0.2,
   INTERSPECIES_MATE_RATE: 0.001,
   CROSSOVER_RATE: 0.75,
@@ -52,8 +55,15 @@ export const NEAT = {
 };
 
 export const TRAINING = {
-  TICKS_PER_EVAL: 1500,
-  TURBO_TICKS_PER_FRAME: 10,
+  TICKS_PER_EVAL: 2500,
+  // Training opponent moves at this fraction of paddle speed, so steep
+  // returns can actually beat it (a full-speed tracker is unbeatable).
+  OPPONENT_SPEED: 0.7,
+  // Points that end a training game early (Infinity = always play the full round)
+  MATCH_POINTS: Infinity,
+  // true: every genome in a generation faces the same serve sequence
+  SHARED_SERVES: true,
+  TURBO_TICKS_PER_FRAME: 5,
   MAX_TURBO_SPEED: 100,
   AUTO_SAVE_INTERVAL: 30000,
   HEATMAP_COLS: 40,
@@ -62,9 +72,7 @@ export const TRAINING = {
 };
 
 export const FITNESS = {
-  SCORE_WEIGHT: 100,
-  OPPONENT_SCORE_PENALTY: 50,
-  HIT_WEIGHT: 10,
-  SURVIVAL_WEIGHT: 0.1,
-  IDLE_PENALTY: 0.05,
+  RETURN_WEIGHT: 100,    // x share of incoming balls returned (0..1)
+  NEAR_MISS_CREDIT: 0.3, // a miss still counts as up to this much of a return, by paddle closeness
+  SCORE_WEIGHT: 3,       // per point scored against the opponent
 };

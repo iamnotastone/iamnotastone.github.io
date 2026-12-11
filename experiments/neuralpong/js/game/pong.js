@@ -3,8 +3,8 @@ import { Ball } from './ball.js';
 import { Paddle } from './paddle.js';
 
 export class PongGame {
-  constructor() {
-    this.ball = new Ball();
+  constructor(rng = Math.random) {
+    this.ball = new Ball(rng);
     this.leftPaddle = new Paddle(
       GAME.PADDLE_MARGIN + GAME.PADDLE_WIDTH / 2,
       GAME.LEFT_PADDLE_COLOR
@@ -20,6 +20,7 @@ export class PongGame {
     this.ticks = 0;
     this.over = false;
     this.lastScorer = null;
+    this.maxScore = GAME.MAX_SCORE;
   }
 
   reset() {
@@ -71,7 +72,7 @@ export class PongGame {
   }
 
   _afterScore() {
-    if (this.leftScore >= GAME.MAX_SCORE || this.rightScore >= GAME.MAX_SCORE) {
+    if (this.leftScore >= this.maxScore || this.rightScore >= this.maxScore) {
       this.over = true;
     } else {
       this.ball.reset();

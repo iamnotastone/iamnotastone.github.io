@@ -22,8 +22,8 @@ export class Species {
     genome.species = this.id;
   }
 
-  isCompatible(genome) {
-    return Genome.compatibility(genome, this.representative) < NEAT.COMPAT_THRESHOLD;
+  isCompatible(genome, threshold) {
+    return Genome.compatibility(genome, this.representative) < threshold;
   }
 
   calculateAdjustedFitness() {

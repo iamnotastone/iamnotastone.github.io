@@ -63,7 +63,7 @@ export class NetworkGraph {
     const fontSize = Math.max(7, Math.floor(9 * scaleFactor));
 
     // Compute positions — everything fits within fixed canvas
-    const padding = Math.max(20, radius * 3);
+    const padding = Math.max(36, radius * 4);
     const positions = new Map();
 
     for (let li = 0; li < numLayers; li++) {
@@ -83,7 +83,11 @@ export class NetworkGraph {
       const to = positions.get(conn.outNode);
       if (!from || !to) continue;
 
-      const alpha = conn.enabled ? Math.min(Math.abs(conn.weight) * 0.5, 0.9) + 0.1 : 0.05;
+      // Brightness follows the signal actually flowing right now
+      // (source activation x weight), so the wiring pulses as the game plays
+      const src = genome.nodes.get(conn.inNode);
+      const signal = src ? Math.min(Math.abs(src.activation * conn.weight), 1) : 0;
+      const alpha = conn.enabled ? 0.12 + signal * 0.85 : 0.04;
       const color = conn.weight >= 0
         ? `rgba(0, 150, 255, ${alpha})`
         : `rgba(255, 60, 60, ${alpha})`;
@@ -101,6 +105,15 @@ export class NetworkGraph {
     const outputNodes = nodes.filter(n => n.type === NODE_TYPE.OUTPUT).sort((a, b) => a.id - b.id);
     const inputLabels = ['bX', 'bY', 'vX', 'vY', 'pY', 'oY', 'dst'];
     const outputLabels = ['UP', 'DN', 'ST'];
+
+    // Which output wins the argmax right now?
+    let winner = null;
+    if (outputNodes.length === 3) {
+      const [up, down, stay] = outputNodes;
+      if (up.activation > down.activation && up.activation > stay.activation) winner = up;
+      else if (down.activation > up.activation && down.activation > stay.activation) winner = down;
+      else winner = stay;
+    }
 
     // Draw nodes
     for (const node of nodes) {
@@ -131,24 +144,35 @@ export class NetworkGraph {
       ctx.fill();
       ctx.stroke();
 
+      if (node === winner) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Node labels (only when big enough to read)
       if (fontSize >= 7) {
-        ctx.fillStyle = '#888';
+        ctx.fillStyle = node === winner ? '#fff' : '#888';
         ctx.font = `${fontSize}px monospace`;
         ctx.textAlign = 'center';
 
         if (node.type === NODE_TYPE.INPUT) {
           const idx = inputNodes.indexOf(node);
           if (idx >= 0 && idx < inputLabels.length) {
-            ctx.fillText(inputLabels[idx], pos.x, pos.y + r + fontSize + 2);
+            ctx.textAlign = 'right';
+            ctx.fillText(inputLabels[idx], pos.x - r - 5, pos.y + 3);
           }
         } else if (node.type === NODE_TYPE.OUTPUT) {
           const idx = outputNodes.indexOf(node);
           if (idx >= 0 && idx < outputLabels.length) {
-            ctx.fillText(outputLabels[idx], pos.x, pos.y + r + fontSize + 2);
+            ctx.textAlign = 'left';
+            ctx.fillText(outputLabels[idx], pos.x + r + 7, pos.y + 3);
           }
         } else if (node.type === NODE_TYPE.BIAS) {
-          ctx.fillText('B', pos.x, pos.y + r + fontSize + 2);
+          ctx.textAlign = 'right';
+          ctx.fillText('B', pos.x - r - 5, pos.y + 3);
         }
       }
     }

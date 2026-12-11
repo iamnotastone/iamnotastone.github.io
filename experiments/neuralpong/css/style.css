@@ -97,6 +97,7 @@ header .subtitle {
   gap: 20px;
   justify-content: center;
   padding: 4px 10px 8px;
+  flex-wrap: wrap;
   font-size: 0.75rem;
   color: #888;
 }
@@ -142,14 +143,46 @@ header .subtitle {
   display: block;
 }
 
-/* Network panel spans more */
+/* Network + decision map share the first row */
 .panel.network {
-  grid-column: 1 / -1;
+  grid-column: span 2;
   height: 280px;
 }
 
-.panel.inputs-panel {
-  grid-column: 1 / 2;
+.panel.tall {
+  height: 280px;
+}
+
+.panel.wide {
+  grid-column: span 2;
+}
+
+.controls input[type="checkbox"] {
+  accent-color: #00ff88;
+}
+
+#milestones {
+  list-style: none;
+  font-size: 0.72rem;
+  color: #aaa;
+  height: calc(100% - 24px);
+  overflow-y: auto;
+}
+
+#milestones li {
+  padding: 3px 0;
+  border-bottom: 1px solid #16162e;
+}
+
+#milestones li.empty {
+  color: #555;
+  border: none;
+}
+
+#milestones .gen {
+  color: #00ff88;
+  display: inline-block;
+  min-width: 58px;
 }
 
 @media (max-width: 800px) {
@@ -157,7 +190,8 @@ header .subtitle {
     grid-template-columns: repeat(2, 1fr);
     padding: 10px;
   }
-  .panel.network {
+  .panel.network,
+  .panel.wide {
     grid-column: 1 / -1;
   }
 }
@@ -166,7 +200,8 @@ header .subtitle {
   .dashboard {
     grid-template-columns: 1fr;
   }
-  .panel.network {
+  .panel.network,
+  .panel.wide {
     grid-column: 1;
   }
   header h1 {

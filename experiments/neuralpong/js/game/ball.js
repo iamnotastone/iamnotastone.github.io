@@ -1,15 +1,18 @@
 import { GAME } from '../config.js';
 
 export class Ball {
-  constructor() {
+  constructor(rng = Math.random) {
+    this.rng = rng;
+    this.serveDir = 0; // 0 = random side, 1 = always serve right, -1 = always left
     this.reset();
   }
 
   reset() {
     this.x = GAME.WIDTH / 2;
     this.y = GAME.HEIGHT / 2;
-    const angle = (Math.random() * 0.5 - 0.25) * Math.PI;
-    const dir = Math.random() < 0.5 ? 1 : -1;
+    const angle = (this.rng() * 0.5 - 0.25) * Math.PI;
+    const coin = this.rng() < 0.5 ? 1 : -1;
+    const dir = this.serveDir || coin;
     this.vx = Math.cos(angle) * GAME.BALL_SPEED * dir;
     this.vy = Math.sin(angle) * GAME.BALL_SPEED;
     this.speed = GAME.BALL_SPEED;

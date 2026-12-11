@@ -1,3 +1,5 @@
+import { speciesColor } from './colors.js';
+
 export class SpeciesChart {
   constructor(canvas) {
     this.canvas = canvas;
@@ -8,12 +10,7 @@ export class SpeciesChart {
   }
 
   _getColor(speciesId) {
-    if (!this.colorMap.has(speciesId)) {
-      const hue = (this.colorIndex * 47 + 15) % 360;
-      this.colorMap.set(speciesId, `hsl(${hue}, 65%, 50%)`);
-      this.colorIndex++;
-    }
-    return this.colorMap.get(speciesId);
+    return speciesColor(speciesId);
   }
 
   draw(speciesCounts) {
@@ -70,7 +67,7 @@ export class SpeciesChart {
         const color = this._getColor(sp.id);
 
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.7;
+        ctx.globalAlpha = 0.85;
         ctx.fillRect(x, padding.top + yOffset, Math.max(barWidth - 0.5, 1), barH);
         yOffset += barH;
       }

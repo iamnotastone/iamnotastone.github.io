@@ -31,6 +31,34 @@
     state.caughtUp = state.idx >= end;
   };
 
+  // Call fn(p, i) for each prime of the run on screen not yet read, for about `ms`
+  // milliseconds a frame (the clock is looked at every `chunk` primes). It reads the
+  // kept primes, so it stops where they do, at 2^32, even if the run goes on.
+  U.scanPrimes = (state, primes, currentIndex, fn, ms = 6, chunk = 4096) => {
+    const end = Math.min(currentIndex + 1, primes.length);
+    const started = performance.now();
+    let i = state.idx;
+    while (i < end) {
+      const stop = Math.min(end, i + chunk);
+      for (; i < stop; i++) fn(primes.at(i), i);
+      if (performance.now() - started > ms) break;
+    }
+    state.idx = i;
+    state.caughtUp = i >= end;
+    state.historyEnd = state.caughtUp && currentIndex + 1 > primes.length;
+  };
+
+  // Footer for the views that use scanPrimes: how far the reading has got
+  U.reading = (ctx, w, h, state) => {
+    if (state.caughtUp && !state.historyEnd) return;
+    ctx.fillStyle = "#555";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(state.caughtUp
+      ? "the kept primes end at 2³²: this view stops there"
+      : `reading primes: ${state.idx.toLocaleString()} so far…`, w / 2, h - 4);
+  };
+
   U.clear = (ctx, w, h) => {
     ctx.fillStyle = U.BG;
     ctx.fillRect(0, 0, w, h);

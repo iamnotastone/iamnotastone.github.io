@@ -1,4 +1,5 @@
 {
+  "about": "The one place that decides what iamnotastone.com shows and publishes. status: featured or listed shows on the home page (listed needs a group); hidden is published but not shown. An entry with publish is copied here by: node publish.mjs <folder>",
   "groups": [
     "Games",
     "Learning",
@@ -9,29 +10,65 @@
     {
       "name": "Texas Votes, Raised",
       "url": "/usavote/",
+      "status": "featured",
       "summary": "Election maps where each county rises into a column sized by votes cast.",
       "blurb": "All 18 statewide races from the Texas 2026 election. The flat county map rises into columns sized by votes cast, which shows how a mostly red map can still belong to a Democratic win.",
       "tech": "Interactive map, election data",
-      "status": "featured",
-      "image": "img/texas.webp"
+      "publish": {
+        "folder": "usavote",
+        "source": "C:/code/usavote",
+        "exclude": [
+          "docs",
+          "scripts",
+          "data/raw",
+          "CLAUDE.md",
+          "README.md",
+          ".gitignore",
+          ".nojekyll"
+        ],
+        "rewrite": [
+          ["johnesco.github.io/usavote", "iamnotastone.com/usavote"],
+          ["https://johnesco.github.io/\"", "https://iamnotastone.com/\""],
+          [">johnesco.github.io<", ">iamnotastone.com<"]
+        ]
+      }
     },
     {
       "name": "Austin Karaoke Directory",
       "url": "https://www.karaokedirectory.com/",
+      "status": "featured",
       "summary": "Find karaoke in Austin by day, venue or map.",
       "blurb": "A live directory of karaoke venues across Austin, with venue details, schedules and search.",
-      "tech": "Live site",
-      "status": "featured",
-      "image": "img/karaokedirectory.webp"
+      "tech": "Live site"
     },
     {
       "name": "Pavement Pursuit",
       "url": "https://vibecodedgames.itch.io/pavement",
+      "status": "featured",
       "summary": "A top-down arcade racer on procedurally generated roads.",
       "blurb": "A top-down arcade racer on procedurally generated roads, from bright noon to pitch dark. Chase a medal across a season while the law closes in. Plays on phones and desktops.",
-      "tech": "PixiJS, on itch.io",
-      "status": "featured",
-      "image": "img/pavement.webp"
+      "tech": "PixiJS, on itch.io"
+    },
+    {
+      "name": "Silly experiments",
+      "url": "/experiments/",
+      "status": "hidden",
+      "summary": "Reached by clicking the stone three times.",
+      "publish": {
+        "folder": "experiments",
+        "source": "C:/code/experiments",
+        "exclude": [
+          ".gitignore",
+          ".claude",
+          "**/.claude/**",
+          "**/*.md",
+          "**/Cargo.toml",
+          "**/Cargo.lock",
+          "**/src/*.rs",
+          "**/*.py"
+        ],
+        "rewrite": []
+      }
     }
   ]
 }

@@ -4,7 +4,8 @@
 //   node publish.mjs <project>            copy, commit and push
 //   node publish.mjs <project> --dry-run  show what would be published, change nothing
 //
-// Projects are listed in publish.json:
+// Publishable projects are the entries in projects.json that have a "publish" block:
+//   folder   the folder this site serves it from (iamnotastone.com/<folder>/)
 //   source   the project's git repo on this machine
 //   exclude  paths in that repo that must never be published (notes, scripts, raw data)
 //   rewrite  [from, to] text replacements applied to .html/.js/.css files, so the
@@ -22,10 +23,13 @@ import { fileURLToPath } from 'node:url';
 const hub = path.dirname(fileURLToPath(import.meta.url));
 const [name, ...flags] = process.argv.slice(2);
 const dryRun = flags.includes('--dry-run');
-const config = JSON.parse(fs.readFileSync(path.join(hub, 'publish.json'), 'utf8'));
+const catalog = JSON.parse(fs.readFileSync(path.join(hub, 'projects.json'), 'utf8'));
+const config = Object.fromEntries(
+  catalog.projects.filter((p) => p.publish).map((p) => [p.publish.folder, p.publish]),
+);
 
 if (!name || !config[name]) {
-  console.error(`Usage: node publish.mjs <project> [--dry-run]\nProjects: ${Object.keys(config).join(', ')}`);
+  console.error(`Usage: node publish.mjs <folder> [--dry-run]\nFolders: ${Object.keys(config).join(', ')}`);
   process.exit(1);
 }
 if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {

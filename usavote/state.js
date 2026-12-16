@@ -102,7 +102,7 @@ const KANSAS = {
   rotate: [98.3, 0],
   middle: [-98.3, 38.5],
   radiusScaleAt: [-98.3, 38.5], // where dots.js measures a block's radius; the default is a spot in Texas, far outside this state's parallels
-  summary: 'The Nov. 3, 2026 general election, by county and by precinct. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election, by county and by precinct. Official results.',
   data: {
     results: 'data/ks/results-2026.json',
     history: null,
@@ -115,17 +115,18 @@ const KANSAS = {
   flights: [],
   tour: false,
   authority: 'the Kansas Secretary of State',
-  returns: 'unofficial results',
-  unofficialUntil: "the Secretary of State posts official county figures. Its official statewide totals, posted Dec. 1, 2026, are higher, since they include provisional ballots, and name the same winner in every race shown here",
-  // The official statewide totals (Dec. 1, 2026) have no county figures, so the map keeps election night's; every race's leader there won (docs/records/kansas.md)
-  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. Per the Secretary of State, they don't include provisional ballots, which counties counted in their canvass, or votes for write-in candidates, so they're lower than the official totals.",
+  returns: 'official results',
+  official: true,         // the Secretary of State's "Official General Election Results", with every precinct's votes posted Dec. 11, 2026 (docs/records/kansas.md)
+  votesCounted: "the votes cast in the selected race in each county, for every candidate on the ballot, added up from the Secretary of State's precinct files. Write-in votes aren't in those files.",
+  statewideTotals: "The county figures add up to the official statewide totals, except that the state's precinct files have one more vote for the Democrat in each race but U.S. Senate.",
   otherVotes: 'third-party votes',
   twoCandidates: "Two candidates on the ballot. Write-ins aren't in these results.",
-  // The precinct votes here are for a race that isn't on these pages, so no race's precinct columns are as counted; raceId matches nothing
+  // 2026 votes on 2024 lines (scripts/ks_crosswalk.py). everyRace: the precincts file has each race's votes, so none is estimated from another's
   base: {
-    raceId: null, label: '2024 President', dem: 'Harris', rep: 'Trump',
-    asCounted: '',
-    method: `<p><b>By precinct:</b> one column for each voting precinct, on 2024 precinct lines (IKE Lab), stacked and colored like the county columns. Every column is an estimate: each party's 2026 county total is shared among the county's precincts by that party's share of its 2024 presidential vote there, so each county still adds up to its result, but a precinct's own number is not a real count. The 2024 presidential votes shown for a chosen precinct are as counted, and they match the Secretary of State's 2024 figures in every county. Precincts with fewer than 10 votes are merged into the nearest one in their county, and precincts with no 2024 votes aren't drawn. All columns share one height scale, which stays the same at every zoom.</p>`,
+    raceId: 'u-s-senate', everyRace: true, label: '2026 U.S. Senate', dem: 'Hamilton', rep: 'Marshall',
+    asCounted: '2026 votes, on 2024 precinct lines. Most are as counted in that precinct; some precincts are combined, and those marked (est.) are shared out by 2024 votes.',
+    partEstimated: 'Precincts marked (est.), in Derby and part of Overland Park, are shared out by 2024 votes, and some others are combined. The rest are as counted.',
+    method: `<p><b>By precinct:</b> one column for each voting precinct, stacked and colored like the county columns, with its official 2026 votes in the race on screen. The lines are 2024's (IKE Lab), matched to each 2026 precinct by name, because no 2026 lines were found with clear terms for reuse. Where a county has renamed, split or redrawn precincts since, the ones involved are combined into one, so its number is still a count. In Derby and part of Overland Park that would hide too much, so their votes are shared among the 2024 precincts by each party's 2024 presidential vote there, and those precincts say (est.). A precinct that kept its name may still have had small changes to its lines. The state redacts the votes of very small precincts in Johnson and Shawnee counties; they, and a few new precincts with no 2024 lines, are in the county totals but aren't drawn. The Sources below give the numbers. Precincts with fewer than 10 votes in any race are merged into the nearest one in their county, and precincts with no votes aren't drawn. All columns share one height scale, which stays the same at every zoom.</p>`,
   },
 };
 
@@ -282,7 +283,7 @@ const IDAHO = {
   tour: false,
   authority: 'the Idaho Secretary of State',
   returns: 'unofficial returns',
-  unofficialUntil: "the Secretary of State's results site marks them official. Its counts were last updated Dec. 3, 2026, and on Dec. 8 it still called them unofficial",
+  unofficialUntil: "the Secretary of State's results site marks them official. Its counts were last updated Dec. 3, 2026, and on Dec. 15 it still called them unofficial",
   otherVotes: 'independent, third-party and write-in votes',
   base: null,            // no precinct results or shapes here (docs/records/idaho.md)
 };
@@ -296,7 +297,7 @@ const SOUTH_DAKOTA = {
   rotate: [100.2, 0],
   middle: [-100.2, 44.2],
   radiusScaleAt: [-100.2, 44.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   defaultRace: 'governor', // no Democrat ran for U.S. Senate here, so that race isn't on these pages (docs/records/south-dakota.md)
   data: {
     results: 'data/sd/results-2026.json',
@@ -310,9 +311,9 @@ const SOUTH_DAKOTA = {
   flights: [],
   tour: false,
   authority: 'the South Dakota Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the State Canvass Board certifies them',
-  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. The state lists 91 provisional ballots cast, counted if accepted just before each county's canvass, so they may not be in these totals. These results list no write-in votes.",
+  official: true,        // certified by the State Board of Canvassers Nov. 10, 2026; checked against its signed canvass 2026-12-15 (docs/records/south-dakota.md)
+  returns: 'official results',
+  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. These results list no write-in votes.",
   otherVotes: 'third-party votes',
   twoCandidates: "Two candidates on the ballot. These results list no write-in votes.",
   base: null,            // no precinct results or shapes here (docs/records/south-dakota.md)
@@ -358,7 +359,7 @@ const CALIFORNIA = {
   rotate: [119.3, 0],
   middle: [-119.3, 37.2],
   radiusScaleAt: [-119.3, 37.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial until the state certifies them by Dec. 11, 2026.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   defaultRace: 'governor', // no U.S. Senate race in California in 2026 (docs/records/california.md)
   data: {
     results: 'data/ca/results-2026.json',
@@ -372,9 +373,9 @@ const CALIFORNIA = {
   flights: [],
   tour: false,
   authority: 'the California Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the Secretary of State certifies them, by Dec. 11, 2026',
-  reporting: (meta, fmt) => `with every precinct reporting. Counties were due to report their final results by Dec. 4`,
+  official: true,        // the certified Statement of Vote, Dec. 11, 2026, saved 2026-12-15 (docs/records/california.md)
+  returns: 'official results',
+  reporting: () => 'from the certified Statement of Vote, with all 58 counties',
   votesCounted: "the votes reported in the selected race in each county, for the two candidates on the ballot. The state's results list no write-in votes.",
   twoCandidates: "Two candidates on the ballot. The state's results list no write-in votes.",
   base: null,            // no precinct results or shapes here (docs/records/california.md)
@@ -455,7 +456,7 @@ const WEST_VIRGINIA = {
   rotate: [80.2, 0],
   middle: [-80.2, 38.9],
   radiusScaleAt: [-80.2, 38.9], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 U.S. Senate race, by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 U.S. Senate race, by county. Official results.',
   data: {
     results: 'data/wv/results-2026.json',
     history: null,
@@ -468,8 +469,8 @@ const WEST_VIRGINIA = {
   flights: [],
   tour: false,
   authority: 'the West Virginia Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the counties canvass them and the state certifies them',
+  official: true,        // its results site marks them official (updated Dec. 14, 2026, checked 2026-12-15)
+  returns: 'official results',
   votesCounted: 'the votes reported in the selected race in each county, for every candidate on the ballot. These results list no write-in votes.',
   otherVotes: 'third-party votes',
   base: null,            // no precinct results or shapes here (docs/records/west-virginia.md)
@@ -590,7 +591,7 @@ const NEW_HAMPSHIRE = {
   tour: false,
   authority: 'the New Hampshire Secretary of State',
   returns: "tallies of the town clerks' returns",
-  unofficialUntil: 'any recounts are done; the Secretary of State says the tallies may change if clerks amend their returns',
+  unofficialUntil: 'the Secretary of State marks them official. Its Governor files were last corrected Dec. 10, 2026',
   reporting: (meta, fmt) => `with all ${meta.reporting.precincts} towns and wards reporting, added up here by county`,
   votesCounted: 'the votes reported in the selected race in each county, for every candidate on the ballot and write-ins, added up from its towns and wards. Blank votes and overvotes aren\'t counted.',
   base: null,            // no precinct results or shapes here (docs/records/new-hampshire.md)

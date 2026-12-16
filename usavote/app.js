@@ -87,12 +87,13 @@ let place = null;
 let pressed = null, tipPinned = false; // a press on the map that may be a click; a tapped county's card kept on screen (pinTip)
 let byPrecinct = false, columns = null; // bar view by precinct: columns draws them once they have loaded
 let precinctRows = [], precinctOf = new Map(); // one row per precinct on the map, for the race on screen; which row a precinct from the menus is
-const HAS_PRECINCTS = !!STATE.data.precinctShapes, BASE = STATE.base, ACTUAL_PRECINCTS = BASE?.raceId; // the one race with results by precinct here; the rest are estimated from it
+const HAS_PRECINCTS = !!STATE.data.precinctShapes, BASE = STATE.base, ACTUAL_PRECINCTS = BASE?.raceId; // the one race with results by precinct here; the rest are estimated from it,
+const baseCounted = r => !!BASE?.everyRace || r?.id === ACTUAL_PRECINCTS; // unless the file has every race's (Kansas)
 // Texas also has each general election's own precincts, 2008 to 2024, with every race counted (state.js precinctYears). A race
 // of those years is shown on its year's precincts; any other on the base set above.
 const YEARS_P = STATE.precinctYears ?? null;
 const setKey = r => YEARS_P?.years.includes(r.year) ? r.year : 'base';
-let pset = null; // the precinct set on screen: { key, races (its counted race ids; null for the base set), columns, rows, of, lists }
+let pset = null; // the precinct set on screen: { key, races (its counted race ids; null for a base set with one race), columns, rows, of, lists }
 const countedAt = () => pset?.races && pset.key === setKey(race) ? pset.races.indexOf(race.id) : -1; // the race's place in its year's file
 const isCounted = () => countedAt() >= 0 || (!pset?.races && race.id === ACTUAL_PRECINCTS);
 const linesNote = () => race.year === 2008 ? '2008 votes as re-tallied by the Texas Legislative Council onto the 2010 precinct lines.'
@@ -181,7 +182,7 @@ const renderPlace = () => {
       line = `<b>Precinct ${v.name}, ${countyLabel(place.c)}</b>: ${race.year} ${race.label}, ${row ? votesLine(row) : 'loading…'}` +
         (isCounted() || pset?.races ? '' : `. ${BASE.label}: ${BASE.dem} ${fmt(v.d)}, ${BASE.rep} ${fmt(v.r)}, others ${fmt(v.o)}`);
     }
-    line += `<span class="place-note">${countedAt() >= 0 ? linesNote() : isCounted() ? BASE.asCounted : `Precinct votes are estimated from the ${BASE.label} pattern.`}</span>`;
+    line += `<span class="place-note">${countedAt() >= 0 && pset.key !== 'base' ? linesNote() : isCounted() ? BASE.asCounted : `Precinct votes are estimated from the ${BASE.label} pattern.`}</span>`;
   }
   $('placeInfo').innerHTML = line;
   estimateNote();
@@ -202,11 +203,11 @@ function estimateNote() {
       ? `<b>Estimated:</b> no dot is anyone's real vote; ballots are secret. Each precinct's votes are counted, but where its dots sit is estimated from where adults lived in 2020.` +
         (race.chamber ? ` Districts with one candidate have no precinct counts, so their voters are placed by the ${race.year} ${races.find(r => r.year === race.year && !r.chamber)?.label} vote there.` : '') +
         (race.year === 2008 ? ` ${RETALLY_2008}` : '')
-    : race?.id === ACTUAL_PRECINCTS
-      ? `<b>Estimated:</b> no dot is anyone's real vote; ballots are secret. Each precinct's total is counted, but where its dots sit is estimated from where adults live.`
+    : baseCounted(race)
+      ? `<b>Estimated:</b> no dot is anyone's real vote; ballots are secret. ${BASE.partEstimated ? `Most precincts' totals are counted` : `Each precinct's total is counted`}, but where the dots sit is estimated from where adults live.`
       : `<b>Estimated:</b> no dot is anyone's real vote; ballots are secret. Each county's total is real, placed by precinct on the ${BASE.label} pattern and then where adults live.`;
   else if (byPrecinct && columns && race) text = ownYear ? (race.year === 2008 ? `<b>Partly estimated:</b> ${RETALLY_2008}` : '')
-    : race.id !== ACTUAL_PRECINCTS
+    : !baseCounted(race)
     ? `<b>Estimated:</b> these precinct numbers are not counted results. Each county's real total is shared among its precincts by the ${BASE.label} pattern.`
     : BASE.partEstimated ? `<b>Partly estimated:</b> ${BASE.partEstimated}` : '';
   if (note.innerHTML !== text) note.innerHTML = text;

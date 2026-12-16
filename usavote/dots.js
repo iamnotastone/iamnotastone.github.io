@@ -64,7 +64,7 @@ export async function loadPrecincts(P, url = 'data/precincts.json.gz', landUrl =
   const out = new Map();
   for (const [fips, vtds] of Object.entries(data.counties)) {
     let D = 0, R = 0, O = 0;
-    const list = vtds.map(([d, r, o, flat, name]) => {
+    const list = vtds.map(([d, r, o, flat, name, n]) => { // n: every race's votes, where the file has them (races)
       D += d; R += r; O += o;
       const pts = new Float32Array(flat.length);
       let x = 0, y = 0, adults = 0;
@@ -74,11 +74,11 @@ export async function loadPrecincts(P, url = 'data/precincts.json.gz', landUrl =
         pts[i] = p.x; pts[i + 1] = p.y; pts[i + 2] = flat[i + 2] * 10 * upm; pts[i + 3] = flat[i + 3];
         adults += flat[i + 3];
       }
-      return { d, r, o, adults, pts, name };
+      return { d, r, o, n, adults, pts, name };
     });
     out.set(fips, { vtds: list, D, R, O, adults: list.reduce((s, v) => s + v.adults, 0) });
   }
-  return { byFips: out, hot: data.hot, meta: data.meta, land: await land };
+  return { byFips: out, hot: data.hot, meta: data.meta, races: data.races ?? null, land: await land };
 }
 
 // One election's own precincts, for a state with precinct lines and counted votes by year (Texas, 2008 to 2024: state.js

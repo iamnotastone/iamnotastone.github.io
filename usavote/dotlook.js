@@ -574,16 +574,17 @@ export async function startDots(opts) {
     .catch(e => console.error('Earlier years did not load', e));
   const raceWithId = id => RACES.find(r => r.id === id) || RACES.find(r => r.year === 2026 && `2026-${r.id}` === id);
   // this race's votes in each county, placed the same way as the Senate race's; or, in a year with its own precincts and
-  // counted votes (Texas, 2008 to 2024: state.js precinctYears), by that year's precincts and each one's count
+  // counted votes (Texas, 2008 to 2024: state.js precinctYears), by that year's precincts and each one's count; or, where the
+  // precincts file has every race's votes (Kansas), by its own precincts and their counts in this race
   async function votersOf(r) {
     if (r === SENATE) return ordered;
     const years = STATE.precinctYears;
     const own = PC && years?.years.includes(r.year)
       ? await loadPrecinctYear(P, years, r.year).catch(e => { console.error(`${r.year}'s precincts did not load; placed as 2026 is`, e); return null; }) : null;
-    const k = own ? own.races.indexOf(r.id) : -1;
+    const set = own ?? (PC?.races ? PC : null), k = set ? set.races.indexOf(r.id) : -1;
     return ordered.map(c => {
       const [dem, rep, other, total] = r.counties[rowOf.get(c.fips)], v = { ...c, dem, rep, other, total };
-      const yc = k >= 0 && own.byFips.get(c.fips);
+      const yc = k >= 0 && set.byFips.get(c.fips);
       if (yc) v.units = precinctUnits(yc, v, k);
       else if (c.units) v.units = precinctUnits(PC.byFips.get(c.fips), v);
       return v;

@@ -482,5 +482,58 @@
         render();
     </script>
 <script id="gc" data-goatcounter="https://iamnotastone.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  if (window.top !== window.self || document.querySelector('.ins-home')) return;
+  var css = '.ins-home{all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;' +
+    'padding:6px;border-radius:999px;background:rgba(244,241,234,.92);box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;' +
+    'font:14px/1 Georgia,"Times New Roman",serif;color:#2b2925;opacity:.75;transition:opacity .15s}' +
+    '.ins-home:hover,.ins-home:focus-visible{opacity:1}.ins-home:focus-visible{outline:2px solid #b4532a;outline-offset:2px}' +
+    '.ins-home i{all:initial;display:block;width:22px;height:15px;background:#8a8378;' +
+    'border-radius:55% 45% 50% 50%/60% 60% 40% 40%}' +
+    '.ins-home b{all:initial;font:inherit;color:inherit;max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .2s}' +
+    '.ins-home:hover b,.ins-home:focus-visible b{max-width:12em;padding:0 6px 0 8px}' +
+    '@media print{.ins-home{display:none}}';
+  var style = document.createElement('style');
+  style.textContent = css;
+  var a = document.createElement('a');
+  a.className = 'ins-home';
+  a.href = '/';
+  a.setAttribute('aria-label', 'I am not a stone: more tools and curiosities');
+  a.innerHTML = '<i></i><b>I am not a stone</b>';
+  document.head.appendChild(style);
+  document.body.appendChild(a);
+
+  // Sit in the first corner where it covers no button, link, field or drawing.
+  var busy = 'a,button,input,select,textarea,label,summary,canvas,svg,video,iframe,[role=button],[onclick],[tabindex]';
+  var corners = [['left', 'bottom'], ['right', 'bottom'], ['right', 'top'], ['left', 'top']];
+  function covered() {
+    var r = a.getBoundingClientRect();
+    var pts = [[r.left - 4, r.top - 4], [r.right + 4, r.top - 4], [r.left - 4, r.bottom + 4], [r.right + 4, r.bottom + 4],
+      [r.left + r.width / 2, r.top + r.height / 2]];
+    return pts.some(function (p) {
+      return document.elementsFromPoint(p[0], p[1]).some(function (el) {
+        return !a.contains(el) && el.closest && el.closest(busy) && !el.closest('.ins-home');
+      });
+    });
+  }
+  function place() {
+    for (var i = 0; i < corners.length; i++) {
+      a.style.left = a.style.right = a.style.top = a.style.bottom = 'auto';
+      a.style[corners[i][0]] = '12px';
+      a.style[corners[i][1]] = '12px';
+      if (!covered()) return;
+    }
+    a.style.left = a.style.bottom = '12px';
+    a.style.right = a.style.top = 'auto';
+  }
+  var timer;
+  function later() { clearTimeout(timer); timer = setTimeout(place, 200); }
+  place();
+  window.addEventListener('load', later);
+  window.addEventListener('resize', later);
+  setTimeout(place, 1500);
+})();
+</script>
 </body>
 </html>

@@ -64,27 +64,41 @@ const tar = execFileSync('git', ['archive', '--format=tar', ref, '--', ...pathsp
 fs.writeFileSync(path.join(tmp, 'site.tar'), tar);
 execFileSync('tar', ['-xf', '../site.tar'], { cwd: out });
 
-// Rewrite addresses in text files.
+// Rewrite addresses in text files, and add the visit counter to every page.
 const textFile = /\.(html?|js|mjs|css|xml|txt|webmanifest)$/i;
+const COUNTER = '<script id="gc" data-goatcounter="https://iamnotastone.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>';
+// Pages that already load GoatCounter, or only forward elsewhere, are left alone.
+const addCounter = (html) => {
+  const forwards = /http-equiv=["']?refresh/i.test(html) || (html.length < 2000 && html.includes('location.replace('));
+  if (html.includes('gc.zgo.at') || forwards) return html;
+  const at = html.search(/<\/body>/i);
+  return at === -1 ? html + '\n' + COUNTER + '\n' : html.slice(0, at) + COUNTER + '\n' + html.slice(at);
+};
 let files = 0;
 let bytes = 0;
 let rewritten = 0;
+let counted = 0;
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) { walk(full); continue; }
     files += 1;
     bytes += fs.statSync(full).size;
-    if (!rewrite.length || !textFile.test(entry.name)) continue;
+    if (!textFile.test(entry.name)) continue;
     const before = fs.readFileSync(full, 'utf8');
     let after = before;
     for (const [from, to] of rewrite) after = after.split(from).join(to);
-    if (after !== before) { fs.writeFileSync(full, after); rewritten += 1; }
+    if (after !== before) rewritten += 1;
+    if (/\.html?$/i.test(entry.name)) {
+      const withCounter = addCounter(after);
+      if (withCounter !== after) { after = withCounter; counted += 1; }
+    }
+    if (after !== before) fs.writeFileSync(full, after);
   }
 })(out);
 
 console.log(`${name} @ ${sha} "${subject}"`);
-console.log(`${files} files, ${(bytes / 1048576).toFixed(1)} MB, addresses rewritten in ${rewritten} files`);
+console.log(`${files} files, ${(bytes / 1048576).toFixed(1)} MB, addresses rewritten in ${rewritten} files, counter added to ${counted} pages`);
 
 if (!fs.existsSync(path.join(out, 'index.html'))) {
   console.error('No index.html at the top of the published files. Nothing was changed.');

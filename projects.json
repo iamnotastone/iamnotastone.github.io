@@ -58,6 +58,27 @@
       "tech": "PixiJS, on itch.io"
     },
     {
+      "name": "TraceBrush",
+      "url": "/tracebrush/",
+      "status": "listed",
+      "group": "Tools",
+      "tags": ["painting", "art", "watercolor", "oil", "drawing"],
+      "added": "2026-12-28",
+      "summary": "Paint in oil, watercolor, pastel and ink, or have a photo painted for you stroke by stroke.",
+      "publish": {
+        "folder": "tracebrush",
+        "source": "C:/code/Tracebrush",
+        "exclude": [
+          "studies",
+          ".claude",
+          ".gitignore",
+          "index.legacy.html",
+          "js/dev.js"
+        ],
+        "rewrite": []
+      }
+    },
+    {
       "name": "Chord Builder",
       "url": "/chord-builder/",
       "status": "listed",

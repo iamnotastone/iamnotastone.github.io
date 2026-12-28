@@ -41,7 +41,8 @@ if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
 const { source, ref = 'HEAD', exclude = [], rewrite = [] } = config[name];
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-// What is being published.
+// What is being published. A remote ref (origin/...) is fetched first, so GitHub's latest is used.
+if (ref.startsWith('origin/')) git(source, 'fetch', '--quiet', 'origin');
 const sha = git(source, 'rev-parse', '--short', ref);
 const subject = git(source, 'log', '-1', '--format=%s', ref);
 const pending = ref === 'HEAD' ? git(source, 'status', '--porcelain', '--untracked-files=no') : '';

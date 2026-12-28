@@ -17,7 +17,7 @@
       "publish": {
         "folder": "usavote",
         "source": "C:/code/usavote",
-        "ref": "main",
+        "ref": "origin/main",
         "exclude": [
           "docs",
           "scripts",

@@ -65,20 +65,78 @@ const tar = execFileSync('git', ['archive', '--format=tar', root ? `${ref}:${roo
 fs.writeFileSync(path.join(tmp, 'site.tar'), tar);
 execFileSync('tar', ['-xf', '../site.tar'], { cwd: out });
 
-// Rewrite addresses in text files, and add the visit counter to every page.
+// Rewrite addresses in text files, and add the visit counter and a home link to every page.
 const textFile = /\.(html?|js|mjs|css|xml|txt|webmanifest)$/i;
 const COUNTER = '<script id="gc" data-goatcounter="https://iamnotastone.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>';
-// Pages that already load GoatCounter, or only forward elsewhere, are left alone.
-const addCounter = (html) => {
-  const forwards = /http-equiv=["']?refresh/i.test(html) || (html.length < 2000 && html.includes('location.replace('));
-  if (html.includes('gc.zgo.at') || forwards) return html;
+// A small pebble in the bottom-left corner that links home to iamnotastone.com.
+// It is left out of pages shown inside another page (iframes) and out of print.
+// all: initial keeps the tool's own styles from changing it.
+const HOME_LINK = `<script>
+(function () {
+  if (window.top !== window.self || document.querySelector('.ins-home')) return;
+  var css = '.ins-home{all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;' +
+    'padding:6px;border-radius:999px;background:rgba(244,241,234,.92);box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;' +
+    'font:14px/1 Georgia,"Times New Roman",serif;color:#2b2925;opacity:.75;transition:opacity .15s}' +
+    '.ins-home:hover,.ins-home:focus-visible{opacity:1}.ins-home:focus-visible{outline:2px solid #b4532a;outline-offset:2px}' +
+    '.ins-home i{all:initial;display:block;width:22px;height:15px;background:#8a8378;' +
+    'border-radius:55% 45% 50% 50%/60% 60% 40% 40%}' +
+    '.ins-home b{all:initial;font:inherit;color:inherit;max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .2s}' +
+    '.ins-home:hover b,.ins-home:focus-visible b{max-width:12em;padding:0 6px 0 8px}' +
+    '@media print{.ins-home{display:none}}';
+  var style = document.createElement('style');
+  style.textContent = css;
+  var a = document.createElement('a');
+  a.className = 'ins-home';
+  a.href = '/';
+  a.setAttribute('aria-label', 'I am not a stone: more tools and curiosities');
+  a.innerHTML = '<i></i><b>I am not a stone</b>';
+  document.head.appendChild(style);
+  document.body.appendChild(a);
+
+  // Sit in the first corner where it covers no button, link, field or drawing.
+  var busy = 'a,button,input,select,textarea,label,summary,canvas,svg,video,iframe,[role=button],[onclick],[tabindex]';
+  var corners = [['left', 'bottom'], ['right', 'bottom'], ['right', 'top'], ['left', 'top']];
+  function covered() {
+    var r = a.getBoundingClientRect();
+    var pts = [[r.left - 4, r.top - 4], [r.right + 4, r.top - 4], [r.left - 4, r.bottom + 4], [r.right + 4, r.bottom + 4],
+      [r.left + r.width / 2, r.top + r.height / 2]];
+    return pts.some(function (p) {
+      return document.elementsFromPoint(p[0], p[1]).some(function (el) {
+        return !a.contains(el) && el.closest && el.closest(busy) && !el.closest('.ins-home');
+      });
+    });
+  }
+  function place() {
+    for (var i = 0; i < corners.length; i++) {
+      a.style.left = a.style.right = a.style.top = a.style.bottom = 'auto';
+      a.style[corners[i][0]] = '12px';
+      a.style[corners[i][1]] = '12px';
+      if (!covered()) return;
+    }
+    a.style.left = a.style.bottom = '12px';
+    a.style.right = a.style.top = 'auto';
+  }
+  var timer;
+  function later() { clearTimeout(timer); timer = setTimeout(place, 200); }
+  place();
+  window.addEventListener('load', later);
+  window.addEventListener('resize', later);
+  setTimeout(place, 1500);
+})();
+</script>`;
+const forwards = (html) => /http-equiv=["']?refresh/i.test(html) || (html.length < 2000 && html.includes('location.replace('));
+const beforeBody = (html, snippet) => {
   const at = html.search(/<\/body>/i);
-  return at === -1 ? html + '\n' + COUNTER + '\n' : html.slice(0, at) + COUNTER + '\n' + html.slice(at);
+  return at === -1 ? html + '\n' + snippet + '\n' : html.slice(0, at) + snippet + '\n' + html.slice(at);
 };
+// Pages that already load GoatCounter, or only forward elsewhere, are left alone.
+const addCounter = (html) => (html.includes('gc.zgo.at') || forwards(html) ? html : beforeBody(html, COUNTER));
+const addHomeLink = (html) => (html.includes('ins-home') || forwards(html) ? html : beforeBody(html, HOME_LINK));
 let files = 0;
 let bytes = 0;
 let rewritten = 0;
 let counted = 0;
+let linked = 0;
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -93,13 +151,15 @@ let counted = 0;
     if (/\.html?$/i.test(entry.name)) {
       const withCounter = addCounter(after);
       if (withCounter !== after) { after = withCounter; counted += 1; }
+      const withLink = addHomeLink(after);
+      if (withLink !== after) { after = withLink; linked += 1; }
     }
     if (after !== before) fs.writeFileSync(full, after);
   }
 })(out);
 
 console.log(`${name} @ ${sha} "${subject}"`);
-console.log(`${files} files, ${(bytes / 1048576).toFixed(1)} MB, addresses rewritten in ${rewritten} files, counter added to ${counted} pages`);
+console.log(`${files} files, ${(bytes / 1048576).toFixed(1)} MB, addresses rewritten in ${rewritten} files, counter added to ${counted} pages, home link to ${linked}`);
 
 if (!fs.existsSync(path.join(out, 'index.html'))) {
   console.error('No index.html at the top of the published files. Nothing was changed.');

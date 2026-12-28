@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceBrush - Natural Media Painting</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <h1>TraceBrush</h1>
+
+        <div class="section">
+            <div class="section-title">Brush</div>
+            <div id="brush-list"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">Brush settings</div>
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="size-slider">Size</label>
+                    <span class="slider-value" id="size-value"></span>
+                </div>
+                <input type="range" id="size-slider" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
+            <div class="slider-group" id="strength-row">
+                <div class="slider-label">
+                    <label for="strength-slider">Paint strength</label>
+                    <span class="slider-value" id="strength-value"></span>
+                </div>
+                <input type="range" id="strength-slider" min="2" max="100" autocomplete="off">
+            </div>
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="flow-slider">Flow</label>
+                    <span class="slider-value" id="flow-value"></span>
+                </div>
+                <input type="range" id="flow-slider" min="2" max="100" autocomplete="off">
+            </div>
+            <div class="slider-group" id="water-row">
+                <div class="slider-label">
+                    <label for="water-slider">Water</label>
+                    <span class="slider-value" id="water-value"></span>
+                </div>
+                <input type="range" id="water-slider" min="5" max="100" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">Color</div>
+            <div class="color-preview" id="color-preview"></div>
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="hue-slider">Hue</label>
+                    <span class="slider-value" id="hue-value"></span>
+                </div>
+                <input type="range" id="hue-slider" min="0" max="360" autocomplete="off">
+            </div>
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="sat-slider">Saturation</label>
+                    <span class="slider-value" id="sat-value"></span>
+                </div>
+                <input type="range" id="sat-slider" min="0" max="100" autocomplete="off">
+            </div>
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="val-slider">Brightness</label>
+                    <span class="slider-value" id="val-value"></span>
+                </div>
+                <input type="range" id="val-slider" min="0" max="100" autocomplete="off">
+            </div>
+            <div class="recent-colors" id="recent-colors"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">Trace</div>
+            <div class="action-grid">
+                <button class="action-btn" id="trace-import-btn">Import image</button>
+                <button class="action-btn" id="trace-remove-btn" disabled>Remove</button>
+            </div>
+            <input type="file" id="trace-file" accept="image/*" hidden>
+            <div id="trace-options" hidden>
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <label for="trace-opacity-slider">Image opacity</label>
+                        <span class="slider-value" id="trace-opacity-value"></span>
+                    </div>
+                    <input type="range" id="trace-opacity-slider" min="0" max="100" autocomplete="off">
+                </div>
+                <button class="action-btn wide" id="trace-front-btn" title="Hold T to show it in front for a moment">Show image in front</button>
+                <div class="group-label">Color sampling</div>
+                <div class="mode-grid" id="trace-sampling">
+                    <button class="mode-btn" data-sampling="manual" title="The color you pick stays until you pick another">Manual</button>
+                    <button class="mode-btn" data-sampling="auto" title="Each stroke takes the image's color where it starts">Auto</button>
+                    <button class="mode-btn" data-sampling="continuous" title="The brush takes the image's color under it all along the stroke">Continuous</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="autopaint-section" hidden>
+            <div class="section-title">Autopaint</div>
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="ap-preset">Preset</label>
+                </div>
+                <select id="ap-preset" autocomplete="off"></select>
+            </div>
+            <p class="ap-note" id="ap-preset-note"></p>
+            <div class="action-grid ap-preset-tools">
+                <button class="action-btn" id="ap-save-btn" title="Keep the settings as they are now as a preset of your own">Save as&hellip;</button>
+                <button class="action-btn" id="ap-remove-btn" title="Remove the chosen preset. Only presets of your own can be removed">Remove</button>
+                <button class="action-btn" id="ap-export-btn" title="The settings as they are now, as text to copy and share">Export</button>
+                <button class="action-btn" id="ap-import-btn" title="Add a preset from text that someone shared">Import</button>
+            </div>
+            <div class="ap-box" id="ap-save-box" hidden>
+                <label for="ap-save-name">Name for these settings</label>
+                <input type="text" id="ap-save-name" maxlength="40" autocomplete="off" spellcheck="false">
+                <div class="action-grid">
+                    <button class="action-btn" id="ap-save-yes">Save</button>
+                    <button class="action-btn" id="ap-save-no">Cancel</button>
+                </div>
+            </div>
+            <div class="ap-box" id="ap-export-box" hidden>
+                <label for="ap-export-text">The settings as they are now. Copy this text to share them.</label>
+                <textarea id="ap-export-text" rows="5" readonly autocomplete="off" spellcheck="false"></textarea>
+                <div class="action-grid">
+                    <button class="action-btn" id="ap-copy-btn">Copy</button>
+                    <button class="action-btn" id="ap-export-close">Close</button>
+                </div>
+            </div>
+            <div class="ap-box" id="ap-import-box" hidden>
+                <label for="ap-import-text">Paste the text of a shared preset</label>
+                <textarea id="ap-import-text" rows="5" autocomplete="off" spellcheck="false"></textarea>
+                <div class="action-grid">
+                    <button class="action-btn" id="ap-import-yes">Add preset</button>
+                    <button class="action-btn" id="ap-import-no">Cancel</button>
+                </div>
+            </div>
+            <p class="ap-note" id="ap-preset-msg" hidden></p>
+            <div class="slider-group" title="Large brush to small suits photographs: it covers the picture, then refines it with smaller brushes. Line and wash suits line drawings: washes for colored shapes, opaque paint for black areas, ink for the lines">
+                <div class="slider-label">
+                    <label for="ap-method">Method</label>
+                </div>
+                <select id="ap-method" autocomplete="off">
+                    <option value="coarse">Large brush to small</option>
+                    <option value="wash">Line and wash</option>
+                </select>
+            </div>
+            <div id="ap-coarse">
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label for="ap-brush">Medium</label>
+                </div>
+                <select id="ap-brush" autocomplete="off"></select>
+            </div>
+            <div id="ap-main"></div>
+            <details id="ap-more">
+                <summary>More settings</summary>
+                <div id="ap-extra"></div>
+            </details>
+            <details id="ap-each">
+                <summary>Each brush size</summary>
+                <label class="check" title="Give every brush size its own settings, in place of the sliders that set them together"><input type="checkbox" id="ap-separate" autocomplete="off"> Set each brush size separately</label>
+                <div id="ap-layers"></div>
+            </details>
+            <label class="check"><input type="checkbox" id="ap-fill" autocomplete="off"> Cover the whole picture first</label>
+            <label class="check"><input type="checkbox" id="ap-dry" autocomplete="off"> Dry between brush sizes</label>
+            <label class="check"><input type="checkbox" id="ap-dryEnd" autocomplete="off"> Dry when finished</label>
+            </div>
+            <div id="ap-wash" hidden>
+                <div id="ap-wash-groups"></div>
+                <label class="check"><input type="checkbox" id="ap-w-dryEnd" autocomplete="off"> Dry when finished</label>
+            </div>
+            <div class="action-grid">
+                <button class="action-btn wide" id="ap-run-btn">Autopaint</button>
+                <button class="action-btn" id="ap-shuffle-btn" title="Arrange the strokes differently">New variation</button>
+                <button class="action-btn" id="ap-reset-btn">Reset settings</button>
+            </div>
+            <div class="ap-confirm" id="ap-confirm" hidden>
+                <p>Autopaint replaces the painting on the canvas. Are you sure? (Undo brings it back.)</p>
+                <div class="action-grid">
+                    <button class="action-btn danger" id="ap-yes-btn">Replace it</button>
+                    <button class="action-btn" id="ap-no-btn">Cancel</button>
+                </div>
+            </div>
+            <div class="ap-progress" id="ap-progress" hidden>
+                <div class="ap-bar"><div id="ap-bar-fill"></div></div>
+                <div class="ap-status" id="ap-status"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">Canvas</div>
+            <div class="action-grid">
+                <button class="action-btn" id="undo-btn">Undo</button>
+                <button class="action-btn" id="redo-btn">Redo</button>
+                <button class="action-btn" id="dry-btn">Dry all</button>
+                <button class="action-btn" id="fit-btn">Fit view</button>
+                <button class="action-btn wide" id="save-btn">Save as PNG</button>
+                <button class="action-btn wide danger" id="clear-btn">Clear canvas</button>
+            </div>
+        </div>
+
+        <div class="shortcuts">
+            [ and ] &ndash; brush size<br>
+            1&ndash;9 &ndash; brush, E &ndash; eraser<br>
+            Ctrl+Z / Ctrl+Shift+Z &ndash; undo / redo<br>
+            Wheel &ndash; zoom, Space+drag &ndash; pan<br>
+            Hold T &ndash; trace image in front<br>
+            0 &ndash; fit view
+        </div>
+    </aside>
+
+    <main class="stage" id="stage">
+        <canvas id="view"></canvas>
+        <div id="cursor"></div>
+        <div class="hud" id="hud"></div>
+        <div class="fatal" id="fatal" hidden></div>
+    </main>
+
+    <script src="js/gl.js"></script>
+    <script src="js/shaders.js"></script>
+    <script src="js/brushes.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/stroke.js"></script>
+    <script src="js/autopaint.js"></script>
+    <script src="js/app.js"></script>
+<script id="gc" data-goatcounter="https://iamnotastone.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  if (window.top !== window.self || document.querySelector('.ins-home')) return;
+  var css = '.ins-home{all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;' +
+    'padding:6px;border-radius:999px;background:rgba(244,241,234,.92);box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;' +
+    'font:14px/1 Georgia,"Times New Roman",serif;color:#2b2925;opacity:.75;transition:opacity .15s}' +
+    '.ins-home:hover,.ins-home:focus-visible{opacity:1}.ins-home:focus-visible{outline:2px solid #b4532a;outline-offset:2px}' +
+    '.ins-home i{all:initial;display:block;width:22px;height:15px;background:#8a8378;' +
+    'border-radius:55% 45% 50% 50%/60% 60% 40% 40%}' +
+    '.ins-home b{all:initial;font:inherit;color:inherit;max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .2s}' +
+    '.ins-home:hover b,.ins-home:focus-visible b{max-width:12em;padding:0 6px 0 8px}' +
+    '@media print{.ins-home{display:none}}';
+  var style = document.createElement('style');
+  style.textContent = css;
+  var a = document.createElement('a');
+  a.className = 'ins-home';
+  a.href = '/';
+  a.setAttribute('aria-label', 'I am not a stone: more tools and curiosities');
+  a.innerHTML = '<i></i><b>I am not a stone</b>';
+  document.head.appendChild(style);
+  document.body.appendChild(a);
+
+  // Sit in the first corner where it covers no button, link, field or drawing.
+  var busy = 'a,button,input,select,textarea,label,summary,canvas,svg,video,iframe,[role=button],[onclick],[tabindex]';
+  var corners = [['left', 'bottom'], ['right', 'bottom'], ['right', 'top'], ['left', 'top']];
+  function covered() {
+    var r = a.getBoundingClientRect();
+    var pts = [[r.left - 4, r.top - 4], [r.right + 4, r.top - 4], [r.left - 4, r.bottom + 4], [r.right + 4, r.bottom + 4],
+      [r.left + r.width / 2, r.top + r.height / 2]];
+    return pts.some(function (p) {
+      return document.elementsFromPoint(p[0], p[1]).some(function (el) {
+        return !a.contains(el) && el.closest && el.closest(busy) && !el.closest('.ins-home');
+      });
+    });
+  }
+  function place() {
+    for (var i = 0; i < corners.length; i++) {
+      a.style.left = a.style.right = a.style.top = a.style.bottom = 'auto';
+      a.style[corners[i][0]] = '12px';
+      a.style[corners[i][1]] = '12px';
+      if (!covered()) return;
+    }
+    a.style.left = a.style.bottom = '12px';
+    a.style.right = a.style.top = 'auto';
+  }
+  var timer;
+  function later() { clearTimeout(timer); timer = setTimeout(place, 200); }
+  place();
+  window.addEventListener('load', later);
+  window.addEventListener('resize', later);
+  setTimeout(place, 1500);
+})();
+</script>
+</body>
+</html>

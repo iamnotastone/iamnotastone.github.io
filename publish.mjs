@@ -38,7 +38,8 @@ if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
 }
 
 // ref: the branch or commit to publish (default: whatever is checked out).
-const { source, ref = 'HEAD', exclude = [], rewrite = [] } = config[name];
+// root: publish only this folder of the source (for example a built site/ folder).
+const { source, ref = 'HEAD', root = '', exclude = [], rewrite = [] } = config[name];
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
 // What is being published. A remote ref (origin/...) is fetched first, so GitHub's latest is used.
@@ -57,7 +58,7 @@ const out = path.join(tmp, 'out');
 fs.mkdirSync(out);
 // A path with * is a glob: ** matches any number of folders.
 const pathspec = ['.', ...exclude.map((p) => (p.includes('*') ? `:(exclude,glob)${p}` : `:(exclude)${p}`))];
-const tar = execFileSync('git', ['archive', '--format=tar', ref, '--', ...pathspec], {
+const tar = execFileSync('git', ['archive', '--format=tar', root ? `${ref}:${root}` : ref, '--', ...pathspec], {
   cwd: source,
   maxBuffer: 2 ** 31 - 1,
 });

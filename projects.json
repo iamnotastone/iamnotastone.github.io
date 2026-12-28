@@ -58,6 +58,89 @@
       "tech": "PixiJS, on itch.io"
     },
     {
+      "name": "Chord Builder",
+      "url": "/chord-builder/",
+      "status": "listed",
+      "group": "Experiments",
+      "tags": ["music", "piano", "chords", "harmony"],
+      "added": "2026-12-28",
+      "summary": "Click piano keys to build chords, see them named, drag them into a progression and play it back.",
+      "publish": {
+        "folder": "chord-builder",
+        "source": "C:/code/chord-builder",
+        "exclude": [
+          "docs",
+          "CLAUDE.md"
+        ],
+        "rewrite": []
+      }
+    },
+    {
+      "name": "Calculator Romanus",
+      "url": "/roman/",
+      "status": "listed",
+      "group": "Experiments",
+      "tags": ["math", "roman numerals", "calculator", "history"],
+      "added": "2026-12-28",
+      "summary": "A working calculator that uses only Roman numerals, down to fractions in twelfths.",
+      "publish": {
+        "folder": "roman",
+        "source": "C:/code/roman",
+        "exclude": [
+          "README.md"
+        ],
+        "rewrite": []
+      }
+    },
+    {
+      "name": "Cellular Automata",
+      "url": "/ca/",
+      "status": "listed",
+      "group": "Experiments",
+      "tags": ["simulation", "game of life", "conway", "wasm", "rust"],
+      "added": "2026-12-28",
+      "summary": "Five kinds of automata: Life variants, Elementary 1D, Brian's Brain, Wireworld and Cyclic.",
+      "publish": {
+        "folder": "ca",
+        "source": "C:/code/ca",
+        "root": "site",
+        "exclude": [],
+        "rewrite": []
+      }
+    },
+    {
+      "name": "Learn ASL!",
+      "url": "/deaf/",
+      "status": "listed",
+      "group": "Experiments",
+      "tags": ["asl", "sign language", "deaf", "learning"],
+      "added": "2026-12-28",
+      "summary": "A guide to finding American Sign Language learning resources.",
+      "publish": {
+        "folder": "deaf",
+        "source": "C:/code/deaf",
+        "exclude": [
+          "README.md"
+        ],
+        "rewrite": []
+      }
+    },
+    {
+      "name": "Infinite Monkeys",
+      "url": "/monkeys/",
+      "status": "listed",
+      "group": "Experiments",
+      "tags": ["probability", "math", "simulation", "typing"],
+      "added": "2026-12-28",
+      "summary": "The infinite monkey theorem, visualized.",
+      "publish": {
+        "folder": "monkeys",
+        "source": "C:/code/monkeys",
+        "exclude": [],
+        "rewrite": []
+      }
+    },
+    {
       "name": "Silly experiments",
       "url": "/experiments/",
       "status": "hidden",

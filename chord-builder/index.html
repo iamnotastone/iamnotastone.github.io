@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chord Builder</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
+  <script src="https://unpkg.com/tonal@5.1.3/browser/tonal.min.js"></script>
+  <!-- VexFlow (sheet music) and @tonejs/midi (MIDI export) are lazy-loaded
+       by app.js on first use — see loadScript() -->
+
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Chord Builder</h1>
+      <p class="tagline">Build, play, and arrange chord progressions</p>
+    </header>
+
+    <main>
+      <section class="progression-section">
+        <div class="section-header">
+          <h2>Progression</h2>
+          <div class="progression-controls">
+            <button id="undo-btn" class="btn btn-secondary btn--compact" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↺</button>
+            <button id="redo-btn" class="btn btn-secondary btn--compact" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↻</button>
+            <button id="play-all-btn" class="btn btn-primary">▶ Play All</button>
+            <button id="stop-btn" class="btn btn-secondary" disabled>⏹ Stop</button>
+          </div>
+        </div>
+        <div class="progression-settings">
+          <label class="setting">
+            <span class="setting-label">Voice</span>
+            <select id="instrument-select" title="Instrument — changeable during playback">
+              <optgroup label="Keys">
+                <option value="piano">Acoustic Piano</option>
+                <option value="electric_piano">Electric Piano</option>
+                <option value="harpsichord">Harpsichord</option>
+                <option value="vibraphone">Vibraphone</option>
+                <option value="celesta">Celesta</option>
+              </optgroup>
+              <optgroup label="Organs">
+                <option value="church_organ">Church Organ</option>
+                <option value="drawbar_organ">Drawbar Organ</option>
+              </optgroup>
+              <optgroup label="Strings">
+                <option value="violin">Violin</option>
+                <option value="cello">Cello</option>
+                <option value="strings">String Ensemble</option>
+                <option value="pizzicato">Pizzicato Strings</option>
+                <option value="harp">Harp</option>
+              </optgroup>
+              <optgroup label="Guitars">
+                <option value="guitar">Nylon Guitar</option>
+                <option value="steel_guitar">Steel Guitar</option>
+              </optgroup>
+              <optgroup label="Brass &amp; Winds">
+                <option value="trumpet">Trumpet</option>
+                <option value="french_horn">French Horn</option>
+                <option value="flute">Flute</option>
+                <option value="clarinet">Clarinet</option>
+              </optgroup>
+              <optgroup label="Synth">
+                <option value="chiptune">Square Lead (chiptune)</option>
+              </optgroup>
+            </select>
+            <span id="instrument-loading" class="instrument-loading" hidden>loading&hellip;</span>
+          </label>
+          <label class="setting">
+            <span class="setting-label">BPM</span>
+            <input type="number" id="bpm-input" min="40" max="300" step="1" value="120" />
+          </label>
+          <label class="setting">
+            <span class="setting-label">Time</span>
+            <select id="time-sig-select" title="Time signature — controls where bar lines appear">
+              <option value="4/4">4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="2/4">2/4</option>
+              <option value="6/8">6/8</option>
+              <option value="5/4">5/4</option>
+              <option value="7/8">7/8</option>
+            </select>
+          </label>
+          <div class="setting">
+            <span class="setting-label">Transpose</span>
+            <label class="transpose-scope" title="Checked: transpose every chord. Unchecked: transpose only the selected chord.">
+              <input type="checkbox" id="transpose-all-checkbox" checked />
+              <span>all</span>
+            </label>
+            <span class="transpose-controls">
+              <button id="transpose-down-btn" class="btn btn--compact" type="button" title="Transpose down one semitone" aria-label="Transpose down one semitone">▼</button>
+              <button id="transpose-up-btn" class="btn btn--compact" type="button" title="Transpose up one semitone" aria-label="Transpose up one semitone">▲</button>
+            </span>
+          </div>
+        </div>
+        <div id="chord-list" class="chord-list">
+          <button id="add-chord-btn" class="chord-card chord-card--add" type="button" title="Add a new chord at the end of the progression">
+            <span class="add-icon">+</span>
+            <span class="add-label">Add chord</span>
+          </button>
+        </div>
+        <p class="hint">Drag to reorder &middot; click to edit &middot; hover to duplicate / delete &middot; <kbd>Space</kbd> play/stop &middot; <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> select &middot; <kbd>Del</kbd> remove &middot; <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate &middot; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo</p>
+      </section>
+
+      <section class="editor-section" id="editor-section">
+        <div class="section-header">
+          <h2>Editing: <span id="editor-chord-name" class="editor-chord-name">&mdash;</span></h2>
+          <div class="editor-controls">
+            <button id="play-chord-btn" class="btn btn-primary">▶ Play This Chord</button>
+            <button id="clear-notes-btn" class="btn btn-secondary">Clear Notes</button>
+          </div>
+        </div>
+        <p class="editor-hint">The piano below shows the notes of this chord &mdash; click keys to add or remove.</p>
+
+        <div class="piano-wrapper">
+          <div class="piano" id="piano"></div>
+        </div>
+
+        <div class="chord-info">
+          <div class="info-row">
+            <label>Notes <span class="muted">(max 6)</span>:</label>
+            <span id="notes-display" class="value mono">&mdash;</span>
+          </div>
+          <div class="info-row">
+            <label>Detected:</label>
+            <span id="detected-display" class="value mono accent">&mdash;</span>
+          </div>
+          <div class="info-row">
+            <label for="custom-name">Custom name:</label>
+            <input type="text" id="custom-name" placeholder="(uses detected name)" maxlength="40" />
+          </div>
+          <div class="info-row">
+            <label for="duration">Duration:</label>
+            <input type="number" id="duration" min="0.0625" max="16" step="0.125" value="1" />
+            <select id="duration-preset" title="Quick presets">
+              <option value="">Preset…</option>
+              <option value="4">Whole (4)</option>
+              <option value="2">Half (2)</option>
+              <option value="1">Quarter (1)</option>
+              <option value="0.5">Eighth (½)</option>
+              <option value="0.25">Sixteenth (¼)</option>
+            </select>
+            <span class="value muted">beats</span>
+          </div>
+          <div class="info-row">
+            <label for="articulation">Style:</label>
+            <select id="articulation" title="How the notes of the chord are struck">
+              <option value="block">Block (simultaneous)</option>
+              <option value="up">Arpeggio ↑</option>
+              <option value="down">Arpeggio ↓</option>
+              <option value="updown">Arpeggio ↑↓ (pyramid)</option>
+              <option value="downup">Arpeggio ↓↑ (valley)</option>
+              <option value="alberti">Alberti (triad)</option>
+              <option value="tremolo">Tremolo</option>
+              <option value="random">Random order</option>
+            </select>
+            <span class="spread-controls" id="spread-wrap">
+              <span class="inline-sublabel">Spread</span>
+              <input type="number" id="stagger" min="10" max="500" step="5" value="60" />
+              <span class="value muted">ms</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="export-section">
+        <div class="section-header">
+          <h2>Export</h2>
+        </div>
+        <div class="export-controls">
+          <span class="export-label">Save your progression as:</span>
+          <button id="export-wav-btn" class="btn btn-secondary">WAV Audio</button>
+          <button id="export-midi-btn" class="btn btn-secondary">MIDI File</button>
+          <button id="view-sheet-btn" class="btn btn-secondary">Sheet Music</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Built with <a href="https://tonejs.github.io" target="_blank" rel="noopener">Tone.js</a> and <a href="https://github.com/tonaljs/tonal" target="_blank" rel="noopener">Tonal.js</a></p>
+    </footer>
+  </div>
+
+  <div class="modal-overlay" id="sheet-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Sheet Music</h2>
+        <div class="modal-controls">
+          <button id="print-sheet-btn" class="btn btn-primary">Print / Save as PDF</button>
+          <button id="close-sheet-btn" class="btn btn-secondary">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="sheet-container"></div>
+        <p class="modal-note">Uses the browser print dialog &mdash; choose &ldquo;Save as PDF&rdquo; as the destination to export.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+<script id="gc" data-goatcounter="https://iamnotastone.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

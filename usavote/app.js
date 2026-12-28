@@ -885,7 +885,7 @@ const DEFAULT_TILT = { phi: 0.98, theta: -0.22, r: 1.08 };
 const RAISED_SHIFT = 0.6; // tilted, the ground is foreshortened, so centering in the clear part of the screen takes a longer shift
 // screen space kept clear of the map in the flat view: a margin at the top, the Flat / 3D controls at the bottom
 // (and the estimate strip below them, when it shows: estH, from estimateNote)
-const DOCKED = !FRAMED && matchMedia('(max-width: 820px)'); // the bar is under the map, not over it (style.css)
+const DOCKED = FRAMED ? null : matchMedia('(max-width: 820px)'); // the bar is under the map, not over it (style.css)
 const PAD = { top: 16, get bottom() { return (DOCKED?.matches ? 16 : 84) + estH; }, side: 16 };
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp01 = x => Math.min(1, Math.max(0, x));

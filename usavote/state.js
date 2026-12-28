@@ -283,7 +283,7 @@ const IDAHO = {
   tour: false,
   authority: 'the Idaho Secretary of State',
   returns: 'unofficial returns',
-  unofficialUntil: "the Secretary of State's results site marks them official. Its counts were last updated Dec. 3, 2026, and on Dec. 8 it still called them unofficial",
+  unofficialUntil: "the Secretary of State's results site marks them official. Its counts were last updated Dec. 3, 2026, and on Dec. 15 it still called them unofficial",
   otherVotes: 'independent, third-party and write-in votes',
   base: null,            // no precinct results or shapes here (docs/records/idaho.md)
 };
@@ -297,7 +297,7 @@ const SOUTH_DAKOTA = {
   rotate: [100.2, 0],
   middle: [-100.2, 44.2],
   radiusScaleAt: [-100.2, 44.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   defaultRace: 'governor', // no Democrat ran for U.S. Senate here, so that race isn't on these pages (docs/records/south-dakota.md)
   data: {
     results: 'data/sd/results-2026.json',
@@ -311,9 +311,9 @@ const SOUTH_DAKOTA = {
   flights: [],
   tour: false,
   authority: 'the South Dakota Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the State Canvass Board certifies them',
-  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. The state lists 91 provisional ballots cast, counted if accepted just before each county's canvass, so they may not be in these totals. These results list no write-in votes.",
+  official: true,        // certified by the State Board of Canvassers Nov. 10, 2026; checked against its signed canvass 2026-12-15 (docs/records/south-dakota.md)
+  returns: 'official results',
+  votesCounted: "the votes reported in the selected race in each county, for every candidate on the ballot. These results list no write-in votes.",
   otherVotes: 'third-party votes',
   twoCandidates: "Two candidates on the ballot. These results list no write-in votes.",
   base: null,            // no precinct results or shapes here (docs/records/south-dakota.md)
@@ -359,7 +359,7 @@ const CALIFORNIA = {
   rotate: [119.3, 0],
   middle: [-119.3, 37.2],
   radiusScaleAt: [-119.3, 37.2], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 general election, by county. Results are unofficial until the state certifies them by Dec. 11, 2026.',
+  summary: 'The Nov. 3, 2026 general election, by county. Official results.',
   defaultRace: 'governor', // no U.S. Senate race in California in 2026 (docs/records/california.md)
   data: {
     results: 'data/ca/results-2026.json',
@@ -373,9 +373,9 @@ const CALIFORNIA = {
   flights: [],
   tour: false,
   authority: 'the California Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the Secretary of State certifies them, by Dec. 11, 2026',
-  reporting: (meta, fmt) => `with every precinct reporting. Counties were due to report their final results by Dec. 4`,
+  official: true,        // the certified Statement of Vote, Dec. 11, 2026, saved 2026-12-15 (docs/records/california.md)
+  returns: 'official results',
+  reporting: () => 'from the certified Statement of Vote, with all 58 counties',
   votesCounted: "the votes reported in the selected race in each county, for the two candidates on the ballot. The state's results list no write-in votes.",
   twoCandidates: "Two candidates on the ballot. The state's results list no write-in votes.",
   base: null,            // no precinct results or shapes here (docs/records/california.md)
@@ -456,7 +456,7 @@ const WEST_VIRGINIA = {
   rotate: [80.2, 0],
   middle: [-80.2, 38.9],
   radiusScaleAt: [-80.2, 38.9], // where dots.js measures a block's radius
-  summary: 'The Nov. 3, 2026 U.S. Senate race, by county. Results are unofficial.',
+  summary: 'The Nov. 3, 2026 U.S. Senate race, by county. Official results.',
   data: {
     results: 'data/wv/results-2026.json',
     history: null,
@@ -469,8 +469,8 @@ const WEST_VIRGINIA = {
   flights: [],
   tour: false,
   authority: 'the West Virginia Secretary of State',
-  returns: 'unofficial returns',
-  unofficialUntil: 'the counties canvass them and the state certifies them',
+  official: true,        // its results site marks them official (updated Dec. 14, 2026, checked 2026-12-15)
+  returns: 'official results',
   votesCounted: 'the votes reported in the selected race in each county, for every candidate on the ballot. These results list no write-in votes.',
   otherVotes: 'third-party votes',
   base: null,            // no precinct results or shapes here (docs/records/west-virginia.md)
@@ -591,7 +591,7 @@ const NEW_HAMPSHIRE = {
   tour: false,
   authority: 'the New Hampshire Secretary of State',
   returns: "tallies of the town clerks' returns",
-  unofficialUntil: 'any recounts are done; the Secretary of State says the tallies may change if clerks amend their returns',
+  unofficialUntil: 'the Secretary of State marks them official. Its Governor files were last corrected Dec. 10, 2026',
   reporting: (meta, fmt) => `with all ${meta.reporting.precincts} towns and wards reporting, added up here by county`,
   votesCounted: 'the votes reported in the selected race in each county, for every candidate on the ballot and write-ins, added up from its towns and wards. Blank votes and overvotes aren\'t counted.',
   base: null,            // no precinct results or shapes here (docs/records/new-hampshire.md)

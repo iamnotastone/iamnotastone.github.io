@@ -37,13 +37,15 @@ if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
   process.exit(1);
 }
 
-const { source, exclude = [], rewrite = [] } = config[name];
+// ref: the branch or commit to publish (default: whatever is checked out).
+const { source, ref = 'HEAD', exclude = [], rewrite = [] } = config[name];
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
 // What is being published.
-const sha = git(source, 'rev-parse', '--short', 'HEAD');
-const subject = git(source, 'log', '-1', '--format=%s');
-const pending = git(source, 'status', '--porcelain', '--untracked-files=no');
+const sha = git(source, 'rev-parse', '--short', ref);
+const subject = git(source, 'log', '-1', '--format=%s', ref);
+const pending = ref === 'HEAD' ? git(source, 'status', '--porcelain', '--untracked-files=no') : '';
+if (ref !== 'HEAD') console.log(`Publishing ${ref}, not the checked-out branch.`);
 if (pending) {
   console.warn(`Note: ${source} has uncommitted changes. They are NOT included:\n${pending}\n`);
 }
@@ -54,7 +56,7 @@ const out = path.join(tmp, 'out');
 fs.mkdirSync(out);
 // A path with * is a glob: ** matches any number of folders.
 const pathspec = ['.', ...exclude.map((p) => (p.includes('*') ? `:(exclude,glob)${p}` : `:(exclude)${p}`))];
-const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD', '--', ...pathspec], {
+const tar = execFileSync('git', ['archive', '--format=tar', ref, '--', ...pathspec], {
   cwd: source,
   maxBuffer: 2 ** 31 - 1,
 });

@@ -17,6 +17,7 @@
       "publish": {
         "folder": "usavote",
         "source": "C:/code/usavote",
+        "ref": "main",
         "exclude": [
           "docs",
           "scripts",
@@ -29,7 +30,8 @@
         "rewrite": [
           ["johnesco.github.io/usavote", "iamnotastone.com/usavote"],
           ["https://johnesco.github.io/\"", "https://iamnotastone.com/\""],
-          [">johnesco.github.io<", ">iamnotastone.com<"]
+          [">johnesco.github.io<", ">iamnotastone.com<"],
+          ["texaslooksred.goatcounter.com", "iamnotastone.goatcounter.com"]
         ]
       }
     },

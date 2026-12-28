@@ -80,6 +80,60 @@
     .name { font-size: 1.25rem; transition: color .15s; }
     .name::after { content: " \2192"; color: var(--muted); }
     .desc { display: block; color: var(--muted); font-size: 1rem; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .finder { margin: 0 0 3rem; }
+    .search {
+      width: 100%;
+      font: inherit;
+      font-size: 1.1rem;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 0.5rem 0;
+      outline: none;
+      border-radius: 0;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search::placeholder { color: var(--muted); }
+    .search:focus { border-bottom-color: var(--accent); }
+    .search::-webkit-search-cancel-button { cursor: pointer; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0; padding: 0; }
+    .chip {
+      font: 0.8rem/1 system-ui, sans-serif;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--ink); border-color: var(--stone); }
+    .chip[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+    .chip:focus-visible, .search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .chip .n { opacity: 0.6; margin-left: 0.3rem; }
+    .count {
+      font: 0.8rem/1 system-ui, sans-serif;
+      color: var(--muted);
+      margin: 1.25rem 0 0;
+      min-height: 1em;
+    }
+    .label {
+      font: 600 0.65rem/1 system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid currentColor;
+      border-radius: 3px;
+      padding: 0.2rem 0.35rem;
+      margin-left: 0.5rem;
+      vertical-align: 0.25em;
+    }
+    .label.quiet { color: var(--muted); }
+    .external .name::after { content: " \2197"; }
+    .empty { color: var(--muted); margin: 0 0 4rem; }
+    .empty button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
     footer {
       font: 0.9rem/1.6 system-ui, sans-serif;
       color: var(--muted);
@@ -92,6 +146,13 @@
     <div class="pebble" id="pebble" aria-hidden="true"></div>
     <h1>I am not a stone.</h1>
     <p class="lede">A home for ideas, experiments and things that get made.</p>
+
+    <div class="finder" id="finder" hidden>
+      <label for="search" class="visually-hidden">Search</label>
+      <input class="search" id="search" type="search" placeholder="Search tools, games and curiosities" autocomplete="off" spellcheck="false">
+      <div class="chips" id="chips" role="group" aria-label="Show"></div>
+      <p class="count" id="count" aria-live="polite"></p>
+    </div>
 
     <div id="projects"></div>
     <noscript><p class="lede">The project list needs JavaScript to load.</p></noscript>
@@ -115,8 +176,10 @@
       });
     })();
 
-    // The lists are built from projects.json: featured projects first under
-    // "Projects", then one list per group for the rest.
+    // The directory is built from projects.json. Every shown project sits in
+    // its group (featured ones first). The search box and the group buttons
+    // filter it, and the choice is kept in the address (?q=…&in=…) so a
+    // filtered view can be shared.
     function el(tag, className, text) {
       var node = document.createElement(tag);
       if (className) node.className = className;
@@ -124,22 +187,100 @@
       return node;
     }
 
-    function section(title, projects) {
-      var box = document.createDocumentFragment();
-      var list = el('ul');
-      projects.forEach(function (p) {
-        var item = el('li');
-        var link = el('a');
-        link.href = p.url;
-        link.appendChild(el('span', 'name', p.name));
-        link.appendChild(el('span', 'desc', p.summary || p.blurb));
-        item.appendChild(link);
-        list.appendChild(item);
-      });
-      box.appendChild(el('h2', '', title));
-      box.appendChild(list);
-      return box;
+    var NEW_DAYS = 60;
+    var all = [];
+    var groups = [];
+    var state = { q: '', group: '' };
+
+    var search = document.getElementById('search');
+    var chips = document.getElementById('chips');
+    var count = document.getElementById('count');
+    var root = document.getElementById('projects');
+
+    function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+    function fold(text) { return (text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+
+    function isNew(p) {
+      if (!p.added) return false;
+      var age = (Date.now() - new Date(p.added + 'T00:00:00').getTime()) / 864e5;
+      return age >= 0 && age < NEW_DAYS;
     }
+
+    function matches(p) {
+      if (state.group && p.group !== state.group) return false;
+      if (!state.q) return true;
+      return fold(state.q).split(/\s+/).every(function (word) { return p.text.indexOf(word) !== -1; });
+    }
+
+    function item(p) {
+      var li = el('li');
+      var link = el('a');
+      link.href = p.url;
+      if (/^https?:/.test(p.url)) link.className = 'external';
+      var name = el('span', 'name', p.name);
+      link.appendChild(name);
+      if (isNew(p)) link.appendChild(el('span', 'label', 'New'));
+      if (p.stage) link.appendChild(el('span', 'label quiet', p.stage));
+      link.appendChild(el('span', 'desc', p.summary || p.blurb));
+      li.appendChild(link);
+      return li;
+    }
+
+    function drawChips() {
+      chips.textContent = '';
+      var options = [{ label: 'Everything', value: '', n: all.length }].concat(groups.map(function (g) {
+        return { label: g, value: g, n: all.filter(function (p) { return p.group === g; }).length };
+      }));
+      options.forEach(function (o) {
+        var b = el('button', 'chip', o.label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(state.group === o.value));
+        b.appendChild(el('span', 'n', String(o.n)));
+        b.addEventListener('click', function () { state.group = o.value; update(); });
+        chips.appendChild(b);
+      });
+    }
+
+    function draw() {
+      root.textContent = '';
+      var shown = all.filter(matches);
+      groups.forEach(function (g) {
+        var members = shown.filter(function (p) { return p.group === g; });
+        if (!members.length) return;
+        root.appendChild(el('h2', '', g));
+        var list = el('ul');
+        members.forEach(function (p) { list.appendChild(item(p)); });
+        root.appendChild(list);
+      });
+      var filtered = state.q || state.group;
+      count.textContent = filtered ? shown.length + ' of ' + all.length + (all.length === 1 ? ' thing' : ' things') : '';
+      if (!shown.length) {
+        var empty = el('p', 'empty', 'Nothing matches that. ');
+        var reset = el('button', '', 'Show everything');
+        reset.type = 'button';
+        reset.addEventListener('click', function () { state = { q: '', group: '' }; search.value = ''; update(); search.focus(); });
+        empty.appendChild(reset);
+        root.appendChild(empty);
+      }
+    }
+
+    function remember() {
+      var params = new URLSearchParams();
+      if (state.q) params.set('q', state.q);
+      if (state.group) params.set('in', slug(state.group));
+      var query = params.toString();
+      history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+    }
+
+    function update() { drawChips(); draw(); remember(); }
+
+    search.addEventListener('input', function () { state.q = search.value.trim(); draw(); remember(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === '/' && document.activeElement !== search && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        search.focus();
+      }
+    });
 
     fetch('projects.json')
       .then(function (response) {
@@ -147,19 +288,27 @@
         return response.json();
       })
       .then(function (data) {
-        var root = document.getElementById('projects');
-        var featured = data.projects.filter(function (p) { return p.status === 'featured'; });
-        if (featured.length) root.appendChild(section('Projects', featured));
-        data.groups.forEach(function (name) {
-          var members = data.projects.filter(function (p) {
-            return p.status === 'listed' && p.group === name;
-          });
-          if (members.length) root.appendChild(section(name, members));
-        });
+        all = data.projects
+          .filter(function (p) { return (p.status === 'featured' || p.status === 'listed') && data.groups.indexOf(p.group) !== -1; })
+          .map(function (p, i) {
+            p.order = i;
+            p.text = fold([p.name, p.summary, p.blurb, p.tech, p.group, p.stage].concat(p.tags || []).join(' '));
+            return p;
+          })
+          .sort(function (a, b) { return (b.status === 'featured') - (a.status === 'featured') || a.order - b.order; });
+        groups = data.groups.filter(function (g) { return all.some(function (p) { return p.group === g; }); });
+
+        var params = new URLSearchParams(location.search);
+        state.q = (params.get('q') || '').trim();
+        var wanted = params.get('in');
+        groups.forEach(function (g) { if (slug(g) === wanted) state.group = g; });
+        search.value = state.q;
+
+        document.getElementById('finder').hidden = false;
+        update();
       })
       .catch(function () {
-        document.getElementById('projects').appendChild(
-          el('p', 'lede', 'The project list didn’t load. Reload the page to try again.'));
+        root.appendChild(el('p', 'lede', 'The project list didn’t load. Reload the page to try again.'));
       });
   </script>
 <script id="gc" data-goatcounter="https://iamnotastone.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

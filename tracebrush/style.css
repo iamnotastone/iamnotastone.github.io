@@ -38,6 +38,48 @@ body {
     border-bottom: 1px solid #0f3460;
 }
 
+/* Manual and Auto: the two halves of the tool bar. The tabs stay in view
+   while the rest scrolls. */
+.tabs {
+    position: sticky;
+    top: -14px;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: -4px -14px 0;
+    padding: 8px 14px;
+    background: #16213e;
+}
+
+.tab-btn {
+    padding: 8px 4px;
+    border: 1px solid #0f3460;
+    border-radius: 6px;
+    background: transparent;
+    color: #aab;
+    font: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.tab-btn:hover {
+    border-color: #e94560;
+    color: #eee;
+}
+
+.tab-btn.active {
+    background: #e94560;
+    border-color: #e94560;
+    color: #fff;
+}
+
+.sidebar[data-tab="manual"] [data-for="auto"],
+.sidebar[data-tab="auto"] [data-for="manual"] {
+    display: none;
+}
+
 .section {
     background: #0f3460;
     border-radius: 8px;
@@ -73,6 +115,11 @@ body {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
+}
+
+.mode-grid.two {
+    grid-template-columns: repeat(2, 1fr);
+    margin-bottom: 10px;
 }
 
 #trace-options {
@@ -254,15 +301,18 @@ select {
 
 #ap-more,
 #ap-each,
+#ap-groups details,
 #ap-wash details {
     margin-bottom: 10px;
 }
 
+#ap-groups details .slider-group:last-child,
 #ap-coarse > .slider-group:last-child,
 #ap-wash details .slider-group:last-child {
     margin-bottom: 11px;
 }
 
+.check.off,
 .slider-group.off {
     opacity: 0.4;
 }
@@ -312,6 +362,7 @@ select {
 
 #ap-more summary,
 #ap-each summary,
+#ap-groups summary,
 #ap-wash summary {
     font-size: 0.8em;
     color: #aab;
@@ -334,19 +385,6 @@ select {
 
 #ap-run-btn.running {
     background: #e94560;
-}
-
-.ap-confirm {
-    margin-top: 10px;
-    padding: 9px;
-    border: 1px solid #e94560;
-    border-radius: 6px;
-}
-
-.ap-confirm p {
-    font-size: 0.82em;
-    line-height: 1.4;
-    margin-bottom: 8px;
 }
 
 .ap-progress {

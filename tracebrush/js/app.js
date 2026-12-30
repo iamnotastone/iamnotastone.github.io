@@ -89,11 +89,7 @@
     ['tolerance', 'Tolerance', 5, 80, 1, v => v, 'How far the painting may differ from the image before a smaller brush goes in. Lower is closer to the image and takes longer'],
     ['limit', 'Strokes per size', 250, 20000, 250, v => v.toLocaleString(), 'Most strokes each brush after the first may make'],
     ['edge', 'Edge stop', 20, 200, 5, v => v, 'A stroke ends where the image differs this much from its color. Lower keeps strokes inside shapes'],
-    ['follow', 'Follow edges', 0, 100, 5, pct, 'How strongly strokes turn to run along edges in the image'],
-    ['angle', 'Stroke angle', -90, 90, 5, v => Math.round(v) + '\u00b0', 'Which way strokes run where the image is flat'],
-    ['wander', 'Angle wander', 0, 100, 5, pct, 'How much that direction drifts across the picture'],
     ['smoothing', 'Smoothing', 0, 200, 10, pct, 'How far the image is smoothed for each brush'],
-    ['vary', 'Color variation', 0, 30, 1, pct, 'Random change of the color of each stroke'],
     ['strength', 'Paint strength', 2, 100, 1, pct, 'As for painting by hand'],
     ['fade', 'Opacity fade', -95, 95, 5, v => (v ? `${v > 0 ? 'last' : 'first'} \u2212${Math.abs(v)}%` : 'none'),
       'Makes the paint more transparent from one brush size to the next. To the right, each later brush is more transparent, the last one by this much. To the left, the first brush is the most transparent and each later one more opaque'],
@@ -104,6 +100,85 @@
     ['spread', 'Spread time', 0, 10, 0.5, v => v + ' s', 'How long wet paint is left to flow each time before it is dried'],
     ['seed', 'Variation', 1, 99, 1, v => v, 'A different number arranges the strokes differently']
   ];
+  // More settings of the same method, in fold-outs: title, then its
+  // controls. A slider is as above. A choice is key, label, a list of
+  // [value, text] and what it does; 'media' in place of the list stands for
+  // "the same medium" and then every medium.
+  const deg = v => Math.round(v) + '\u00b0';
+  const orOff = (show, from) => v => (v >= (from || 1) ? show(v) : 'off');
+  const signed = v => (v > 0 ? '+' : '') + v + '%';
+  const AUTO_GROUPS = [
+    ['Stroke direction', [
+      ['guide', 'Strokes follow', [['edges', 'Edges'], ['flow', 'Edges and texture']],
+        'Edges: strokes run along edges, found from brightness alone. Edges and texture: strokes also run along the grain of texture such as hair, grass and water, and along edges between colors of the same brightness'],
+      ['follow', 'Follow strength', 0, 100, 5, pct, 'How strongly strokes turn to run along what they follow'],
+      ['flowScale', 'Flow scale', 25, 400, 25, pct, 'How far around a stroke its direction is gathered, as a share of the brush size. Higher follows the large forms; lower follows fine texture'],
+      ['flowReach', 'Carry into flat areas', 0, 100, 5, pct, 'How strongly a direction is carried on into flat areas that have none of their own, so strokes there wrap around the forms nearby'],
+      ['turn', 'Turn from the flow', -90, 90, 5, deg, 'Turns every stroke by this much. At 90\u00b0 strokes run across the forms, not along them'],
+      ['flowLength', 'Longer along clear flow', 0, 100, 5, pct, 'Strokes are this much longer where the direction is clear, and as much shorter where it is not'],
+      ['stiff', 'Stroke stiffness', 0, 95, 5, pct, 'How slowly a stroke turns as it goes. Higher gives straighter strokes'],
+      ['angle', 'Stroke angle', -90, 90, 5, deg, 'Which way strokes run where the image is flat'],
+      ['wander', 'Angle wander', 0, 100, 5, pct, 'How much that direction drifts across the picture']
+    ]],
+    ['Studying the image', [
+      ['shapes', 'Keep shapes crisp', 0, 100, 5, pct, 'Smooths the image within its shapes and not across their borders, so strokes near an edge take a clean color, not a muddy mix of both sides'],
+      ['tones', 'Value masses', 0, 8, 1, orOff(v => v, 2), 'Gathers the lights and darks into this many masses for the first brush, as a painter blocks a subject in. Later brushes bring the detail back'],
+      ['saturation', 'Saturation', -100, 100, 5, signed, 'Makes the colors of the image stronger or weaker before it is painted'],
+      ['contrast', 'Contrast', -50, 100, 5, signed, 'Makes the image more or less contrasty before it is painted'],
+      ['warm', 'Warm lights, cool shadows', -100, 100, 5, signed, 'Pushes the lights warmer and the shadows cooler. To the left, the other way round'],
+      ['detail', 'Detail only where needed', 0, 100, 5, pct, 'Keeps the smaller brushes to where the image is busy, and out of smooth areas'],
+      ['focus', 'Focus', 0, 100, 5, pct, 'Finishes the picture less away from the focus, so detail gathers there'],
+      ['focusX', 'Focus across', 0, 100, 1, pct, 'Where the focus is, from the left of the picture'],
+      ['focusY', 'Focus down', 0, 100, 1, pct, 'Where the focus is, from the top of the picture'],
+      ['focusSize', 'Focus size', 5, 100, 5, pct, 'How far the focus reaches before the painting loosens'],
+      ['loose', 'Loose border', 0, 100, 5, pct, 'Strokes thin out towards the border of the picture, leaving the ground showing']
+    ]],
+    ['Color', [
+      ['mean', 'Color from whole stroke', 0, 100, 5, pct, 'A stroke takes the color of the image all along its length, not only where it starts'],
+      ['palette', 'Limited palette', 0, 32, 1, orOff(v => v + ' colors', 2), 'Mixes the whole painting from this many colors, chosen from the image'],
+      ['paletteHold', 'Keep to the palette', 0, 100, 5, pct, 'How closely each stroke keeps to those colors'],
+      ['broken', 'Broken color', 0, 100, 5, pct, 'How often a stroke takes the next nearest color of the palette, so that two lie side by side and mix in the eye'],
+      ['vary', 'Brightness variation', 0, 30, 1, pct, 'Random change of the brightness of each stroke'],
+      ['hueVary', 'Hue variation', 0, 40, 1, deg, 'Random turn of the hue of each stroke'],
+      ['satVary', 'Saturation variation', 0, 50, 1, pct, 'Random change of the saturation of each stroke']
+    ]],
+    ['How the work goes', [
+      ['ground', 'Toned ground', 0, 100, 5, orOff(pct), 'Brushes the whole picture over with one thin color before anything else. Only when the canvas is cleared first'],
+      ['groundHue', 'Ground hue', 0, 360, 2, deg, 'The color of the ground'],
+      ['groundTone', 'Ground brightness', 10, 95, 5, pct, 'How light the ground is'],
+      ['gaps', 'Gaps in the first brush', 0, 60, 5, pct, 'Leaves out this share of the first brush\u2019s strokes, so the ground shows through'],
+      ['firstBrush', 'First brush medium', 'media', 'A different medium for the first brush alone, such as a thin wash under oil'],
+      ['order', 'Stroke order', [['random', 'Scattered'], ['dark', 'Dark to light'], ['light', 'Light to dark'], ['area', 'One area at a time'], ['colour', 'One color at a time'], ['top', 'Top to bottom']],
+        'The order each brush lays its strokes in. In wet paint, strokes laid one after another blend into each other'],
+      ['rounds', 'Looks per brush', 1, 6, 1, v => v, 'How many times each brush stops to look at the canvas again. Its strokes are shared between the looks, so later ones go where earlier ones missed'],
+      ['runDry', 'Brush runs dry', 0, 100, 5, pct, 'How far the brush runs out of paint along each stroke, leaving a dry, broken end']
+    ]],
+    ['Finishing', [
+      ['soften', 'Soften edges', 0, 100, 5, pct, 'Blends some of the edges each brush leaves while they are wet. With a focus, only away from it'],
+      ['scumble', 'Scumble', 0, 100, 5, pct, 'Drags a nearly dry brush lightly over the dry painting, leaving broken color'],
+      ['glaze', 'Glaze the shadows', 0, 100, 5, pct, 'Deepens the shadows with transparent paint. The painting is dried first'],
+      ['highlights', 'Thick highlights', 0, 100, 5, pct, 'Thick touches of paint on the lightest lights, laid last'],
+      ['accents', 'Dark accents', 0, 100, 5, pct, 'Touches of paint on the darkest darks']
+    ]]
+  ];
+  const isChoice = c => typeof c[2] !== 'number';
+  const GROUP_SLIDERS = [].concat(...AUTO_GROUPS.map(g => g[1].filter(c => !isChoice(c))));
+  const GROUP_CHOICES = [].concat(...AUTO_GROUPS.map(g => g[1].filter(isChoice)));
+  const ALL_SLIDERS = AUTO_SLIDERS.concat(GROUP_SLIDERS);
+  // The values each choice may take.
+  const choicesOf = c => (c[2] === 'media'
+    ? [['', 'Same as the rest']].concat(HP.brushes.filter(b => b.usesColor !== false).map(b => [b.id, b.name]))
+    : c[2]);
+  // What a setting shows in place of its value while it has no effect as
+  // things stand, or nothing if it has one.
+  const autoIdle = (key, o) => {
+    if (o.guide !== 'flow' && ['flowScale', 'flowReach', 'turn', 'flowLength'].includes(key)) return 'not in use';
+    if (!(o.focus > 0) && ['focusX', 'focusY', 'focusSize'].includes(key)) return 'no focus';
+    if (o.palette < 2 && (key === 'paletteHold' || key === 'broken')) return 'no palette';
+    if (key === 'ground' && o.start === 'add') return 'not in use';
+    if ((!(o.ground > 0) || o.start === 'add') && (key === 'groundHue' || key === 'groundTone')) return 'no ground';
+    return '';
+  };
 
   // ---- autopaint presets: keeping and sharing ---------------------------
 
@@ -121,7 +196,7 @@
 
   // The range of each setting, by key.
   const AUTO_RANGE = {};
-  AUTO_SLIDERS.forEach(([key, , min, max]) => { AUTO_RANGE[key] = [min, max]; });
+  ALL_SLIDERS.forEach(([key, , min, max]) => { AUTO_RANGE[key] = [min, max]; });
   const WASH_RANGE = {};
   WASH_GROUPS.forEach(([, , sliders]) => sliders.forEach(([key, , min, max, , , , unit]) => {
     WASH_RANGE[key] = unit === 'rad' ? [min * Math.PI / 180, max * Math.PI / 180] : [min, max];
@@ -149,6 +224,8 @@
       set = flat(o);
       if (o.layers) set.layers = o.layers.map(flat);
     }
+    // Whether the canvas is cleared is chosen for each painting, not kept.
+    delete set.start;
     return { width: num(width), set };
   }
 
@@ -168,8 +245,11 @@
     Object.keys(o).forEach(key => {
       const v = set[key];
       const was = o[key];
-      if (key === 'wash' || key === 'layers') return;
-      if (key === 'brush') {
+      if (key === 'wash' || key === 'layers' || key === 'start') return;
+      const choice = GROUP_CHOICES.find(c => c[0] === key);
+      if (choice) {
+        if (choicesOf(choice).some(([value]) => value === v)) o[key] = v;
+      } else if (key === 'brush') {
         if (paints.includes(v)) o.brush = v;
       } else if (key === 'method') {
         if (v === 'coarse' || v === 'wash') o.method = v;
@@ -296,6 +376,7 @@
       this.bindKeys();
       this.bindTrace();
       this.bindAutopaint();
+      this.bindTabs();
 
       new ResizeObserver(() => this.resize()).observe(this.stage);
       this.resize();
@@ -986,15 +1067,35 @@
       e.dirty = true;
       $('trace-options').hidden = !has;
       $('autopaint-section').hidden = !has;
+      $('autopaint-empty').hidden = has;
       $('trace-remove-btn').disabled = !has;
       $('trace-opacity-slider').value = t.opacity * 100;
       $('trace-opacity-value').textContent = Math.round(t.opacity * 100) + '%';
       $('trace-front-btn').classList.toggle('active', t.front);
       $('trace-front-btn').textContent = t.front ? 'Image is in front' : 'Show image in front';
-      document.querySelectorAll('.mode-btn').forEach(btn => {
+      document.querySelectorAll('#trace-sampling .mode-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.sampling === t.sampling);
       });
       this.invalidate();
+    }
+
+    // ---- the two halves of the tool bar ----------------------------------
+
+    // Manual shows what painting by hand needs; Auto shows autopaint. The
+    // trace image and the canvas buttons belong to both.
+    bindTabs() {
+      const bar = document.querySelector('.sidebar');
+      const show = tab => {
+        bar.dataset.tab = tab;
+        document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+          btn.setAttribute('aria-selected', btn.dataset.tab === tab);
+        });
+      };
+      document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => show(btn.dataset.tab));
+      });
+      show('manual');
     }
 
     // ---- autopaint ------------------------------------------------------
@@ -1079,7 +1180,33 @@
         this.applyAutopaint();
       });
 
-      AUTO_SLIDERS.forEach(([key, label, min, max, step, show, title], i) => {
+      // The fold-outs of further settings, each with its sliders and choices.
+      const homes = {};
+      AUTO_GROUPS.forEach(([title, controls]) => {
+        const group = document.createElement('details');
+        group.innerHTML = `<summary>${title}</summary>`;
+        $('ap-groups').appendChild(group);
+        controls.forEach(c => {
+          homes[c[0]] = group;
+          if (!isChoice(c)) return;
+          const [key, label, , hint] = c;
+          const row = document.createElement('div');
+          row.className = 'slider-group';
+          row.id = 'ap-' + key + '-row';
+          row.title = hint;
+          row.innerHTML = `<div class="slider-label"><label for="ap-${key}">${label}</label></div>` +
+            `<select id="ap-${key}" autocomplete="off">` +
+            choicesOf(c).map(([value, text]) => `<option value="${value}">${text}</option>`).join('') + '</select>';
+          group.appendChild(row);
+          $('ap-' + key).addEventListener('change', e => {
+            o[key] = e.target.value;
+            this.auto.preset = 'custom';
+            this.applyAutopaint();
+          });
+        });
+      });
+
+      ALL_SLIDERS.forEach(([key, label, min, max, step, show, title], i) => {
         const row = document.createElement('div');
         row.className = 'slider-group';
         row.id = 'ap-' + key + '-row';
@@ -1088,7 +1215,15 @@
           `<div class="slider-label"><label for="ap-${key}">${label}</label>` +
           `<span class="slider-value" id="ap-${key}-value"></span></div>` +
           `<input type="range" id="ap-${key}" min="${min}" max="${max}" step="${step}" autocomplete="off">`;
-        $(i < AUTO_MAIN ? 'ap-main' : 'ap-extra').appendChild(row);
+        // Within a fold-out, controls keep the order they are listed in.
+        const home = homes[key];
+        if (home) {
+          const list = AUTO_GROUPS.find(g => g[1].some(c => c[0] === key))[1];
+          const next = list.slice(list.findIndex(c => c[0] === key) + 1).map(c => $('ap-' + c[0] + '-row')).find(Boolean);
+          home.insertBefore(row, next || null);
+        } else {
+          $(i < AUTO_MAIN ? 'ap-main' : 'ap-extra').appendChild(row);
+        }
         $('ap-' + key).addEventListener('input', e => {
           o[key] = parseFloat(e.target.value);
           // With each brush size set separately, this slider adds a brush
@@ -1119,12 +1254,18 @@
         this.applyAutopaint();
       });
 
+      // Whether the canvas is cleared first is chosen for each painting,
+      // and is no part of a preset.
+      document.querySelectorAll('#ap-start .mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          o.start = btn.dataset.start;
+          this.applyAutopaint();
+        });
+      });
       $('ap-run-btn').addEventListener('click', () => {
         if (this.autopaint.running) this.autopaint.stop();
-        else this.startAutopaint(false);
+        else this.startAutopaint();
       });
-      $('ap-yes-btn').addEventListener('click', () => this.startAutopaint(true));
-      $('ap-no-btn').addEventListener('click', () => { $('ap-confirm').hidden = true; });
       $('ap-shuffle-btn').addEventListener('click', () => {
         o.seed = o.seed % 99 + 1;
         this.auto.preset = 'custom';
@@ -1341,7 +1482,8 @@
     setAutoPreset(id) {
       const preset = this.autoPreset(id);
       if (preset) {
-        Object.assign(this.auto.opts, preset.make(this.trace.rect || null));
+        const start = this.auto.opts.start;
+        Object.assign(this.auto.opts, preset.make(this.trace.rect || null), { start });
         this.auto.preset = id;
       }
       this.applyAutopaint();
@@ -1398,13 +1540,19 @@
       $('ap-preset-note').textContent = !chosen ? 'Settings changed by hand. Save them as a preset to keep them.'
         : chosen.own ? `One of yours: ${mine}.` : chosen.about;
       $('ap-remove-btn').disabled = !(chosen && chosen.own);
-      AUTO_SLIDERS.forEach(([key, , , , , show]) => {
-        const off = !!o.layers && AUTO_SHARED.includes(key);
+      ALL_SLIDERS.forEach(([key, , , , , show]) => {
+        const idle = !!o.layers && AUTO_SHARED.includes(key) ? 'set per brush' : autoIdle(key, o);
         $('ap-' + key).value = o[key];
-        $('ap-' + key).disabled = off;
-        $('ap-' + key + '-row').classList.toggle('off', off);
-        $('ap-' + key + '-value').textContent = off ? 'set per brush' : show(o[key]);
+        $('ap-' + key).disabled = !!idle;
+        $('ap-' + key + '-row').classList.toggle('off', !!idle);
+        $('ap-' + key + '-value').textContent = idle || show(o[key]);
       });
+      GROUP_CHOICES.forEach(([key]) => { $('ap-' + key).value = o[key]; });
+      document.querySelectorAll('#ap-start .mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.start === o.start);
+      });
+      $('ap-fill').disabled = o.start === 'add';
+      $('ap-fill').parentNode.classList.toggle('off', o.start === 'add');
       const brush = HP.brushes.find(b => b.id === o.brush);
       $('ap-water-row').hidden = !(brush && brush.water > 0);
       $('ap-fill').checked = o.fill;
@@ -1429,16 +1577,12 @@
       $('ap-w-dryEnd').checked = w.dryEnd;
     }
 
-    // Autopaint clears the canvas, so a painting already there is only
-    // replaced once the user has said so.
-    async startAutopaint(confirmed) {
+    // Paints the image. Whether the canvas is cleared first or added to is
+    // the user's choice beside the button; either way one undo brings back
+    // what was there.
+    async startAutopaint() {
       const t = this.trace;
       if (this.busy || !t.levels) return;
-      if (!confirmed && !this.engine.isBlank()) {
-        $('ap-confirm').hidden = false;
-        return;
-      }
-      $('ap-confirm').hidden = true;
       const btn = $('ap-run-btn');
       btn.textContent = 'Stop';
       btn.classList.add('running');

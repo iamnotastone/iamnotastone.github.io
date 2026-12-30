@@ -10,12 +10,17 @@
     <aside class="sidebar">
         <h1>TraceBrush</h1>
 
-        <div class="section">
+        <div class="tabs" id="tabs" role="tablist">
+            <button class="tab-btn" role="tab" data-tab="manual" title="Paint by hand">Manual</button>
+            <button class="tab-btn" role="tab" data-tab="auto" title="Have an image painted for you">Auto</button>
+        </div>
+
+        <div class="section" data-for="manual">
             <div class="section-title">Brush</div>
             <div id="brush-list"></div>
         </div>
 
-        <div class="section">
+        <div class="section" data-for="manual">
             <div class="section-title">Brush settings</div>
             <div class="slider-group">
                 <div class="slider-label">
@@ -47,7 +52,7 @@
             </div>
         </div>
 
-        <div class="section">
+        <div class="section" data-for="manual">
             <div class="section-title">Color</div>
             <div class="color-preview" id="color-preview"></div>
             <div class="slider-group">
@@ -90,16 +95,23 @@
                     <input type="range" id="trace-opacity-slider" min="0" max="100" autocomplete="off">
                 </div>
                 <button class="action-btn wide" id="trace-front-btn" title="Hold T to show it in front for a moment">Show image in front</button>
-                <div class="group-label">Color sampling</div>
-                <div class="mode-grid" id="trace-sampling">
-                    <button class="mode-btn" data-sampling="manual" title="The color you pick stays until you pick another">Manual</button>
-                    <button class="mode-btn" data-sampling="auto" title="Each stroke takes the image's color where it starts">Auto</button>
-                    <button class="mode-btn" data-sampling="continuous" title="The brush takes the image's color under it all along the stroke">Continuous</button>
+                <div data-for="manual">
+                    <div class="group-label">Color sampling</div>
+                    <div class="mode-grid" id="trace-sampling">
+                        <button class="mode-btn" data-sampling="manual" title="The color you pick stays until you pick another">Manual</button>
+                        <button class="mode-btn" data-sampling="auto" title="Each stroke takes the image's color where it starts">Auto</button>
+                        <button class="mode-btn" data-sampling="continuous" title="The brush takes the image's color under it all along the stroke">Continuous</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="section" id="autopaint-section" hidden>
+        <div class="section" id="autopaint-empty" data-for="auto">
+            <div class="section-title">Autopaint</div>
+            <p class="ap-note">Import an image above, and autopaint will paint it for you.</p>
+        </div>
+
+        <div class="section" id="autopaint-section" data-for="auto" hidden>
             <div class="section-title">Autopaint</div>
             <div class="slider-group">
                 <div class="slider-label">
@@ -168,22 +180,21 @@
             <label class="check"><input type="checkbox" id="ap-fill" autocomplete="off"> Cover the whole picture first</label>
             <label class="check"><input type="checkbox" id="ap-dry" autocomplete="off"> Dry between brush sizes</label>
             <label class="check"><input type="checkbox" id="ap-dryEnd" autocomplete="off"> Dry when finished</label>
+            <div id="ap-groups"></div>
             </div>
             <div id="ap-wash" hidden>
                 <div id="ap-wash-groups"></div>
                 <label class="check"><input type="checkbox" id="ap-w-dryEnd" autocomplete="off"> Dry when finished</label>
             </div>
+            <div class="group-label">What is on the canvas</div>
+            <div class="mode-grid two" id="ap-start">
+                <button class="mode-btn" data-start="clear" title="The canvas is cleared, and the image is painted from nothing. Undo brings back what was there">Clear it first</button>
+                <button class="mode-btn" data-start="add" title="The painting on the canvas is kept. Every brush goes only where it differs from the image">Add to it</button>
+            </div>
             <div class="action-grid">
                 <button class="action-btn wide" id="ap-run-btn">Autopaint</button>
                 <button class="action-btn" id="ap-shuffle-btn" title="Arrange the strokes differently">New variation</button>
                 <button class="action-btn" id="ap-reset-btn">Reset settings</button>
-            </div>
-            <div class="ap-confirm" id="ap-confirm" hidden>
-                <p>Autopaint replaces the painting on the canvas. Are you sure? (Undo brings it back.)</p>
-                <div class="action-grid">
-                    <button class="action-btn danger" id="ap-yes-btn">Replace it</button>
-                    <button class="action-btn" id="ap-no-btn">Cancel</button>
-                </div>
             </div>
             <div class="ap-progress" id="ap-progress" hidden>
                 <div class="ap-bar"><div id="ap-bar-fill"></div></div>

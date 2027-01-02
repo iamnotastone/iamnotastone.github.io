@@ -1,0 +1,592 @@
+/* IF Hub — split-pane player styles (app.html). */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--page-bg, #0a0a0a);
+  color: var(--page-fg, #d4c5a9);
+  font-family: var(--font-family, Georgia, "Times New Roman", serif);
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  --game-width: 55%;
+  grid-template-columns: var(--game-width) 5px 1fr;
+  grid-template-rows: auto 1fr;
+}
+
+body.source-collapsed {
+  grid-template-columns: 1fr;
+}
+
+body.source-collapsed #resize-handle,
+body.source-collapsed #source-pane {
+  display: none;
+}
+
+body.game-collapsed {
+  grid-template-columns: 1fr;
+}
+
+body.game-collapsed #game-pane,
+body.game-collapsed #resize-handle {
+  display: none;
+}
+
+/* --- Source Pane --- */
+#source-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--border, #2a2418);
+  background: var(--page-bg, #0a0a0a);
+}
+
+/* Source pane modes — driven by data-source-mode attribute */
+#source-pane .source-with-nav,
+#source-pane #source-browser-frame,
+#source-pane #walkthrough-content,
+#source-pane #tests-content { display: none; }
+
+#source-pane[data-source-mode="inline"] .source-with-nav { display: flex; }
+#source-pane[data-source-mode="inline"] .sidebar-toggle { display: flex; }
+#source-pane[data-source-mode="browser"] #source-browser-frame { display: flex; }
+#source-pane[data-source-mode="browser"] .sidebar-toggle { display: none; }
+#source-pane[data-source-mode="walkthrough"] #walkthrough-content { display: flex; }
+#source-pane[data-source-mode="walkthrough"] .sidebar-toggle { display: none; }
+#source-pane[data-source-mode="tests"] #tests-content { display: flex; }
+#source-pane[data-source-mode="tests"] .sidebar-toggle { display: none; }
+/* Every panel has the same header row naming it (#182). The file name and line
+   count after the name are the source's or the stylesheet's, so Guide and Tests
+   show the name alone (#178). */
+#source-pane[data-source-mode="walkthrough"] .source-toolbar .file-path,
+#source-pane[data-source-mode="walkthrough"] .source-toolbar .line-count,
+#source-pane[data-source-mode="tests"] .source-toolbar .file-path,
+#source-pane[data-source-mode="tests"] .source-toolbar .line-count { display: none; }
+
+#source-browser-frame {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: var(--page-bg, #0a0a0a);
+}
+
+/* --- The panel's header row: its name, then for Source and CSS the file and line count --- */
+.source-toolbar {
+  padding: 6px 12px;
+  background: var(--toolbar-bg, #0e0e0c);
+  border-bottom: 1px solid var(--card-border, #1e1a14);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82em;
+  color: var(--muted, #806050);
+  flex-shrink: 0;
+}
+
+.source-toolbar .pane-title {
+  font-weight: 600;
+  font-size: 1.1em;
+  color: var(--heading-fg, #c4b48a);
+  white-space: nowrap;
+}
+
+.source-toolbar .file-path {
+  font-family: "SF Mono", "Fira Code", Consolas, "Courier New", monospace;
+  font-size: 0.95em;
+  color: var(--muted, #a08060);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.source-toolbar .line-count {
+  font-size: 0.9em;
+  color: var(--dim, #605040);
+  margin-left: auto;
+}
+
+
+.sidebar .search-box {
+  display: block;
+  width: calc(100% - 16px);
+  margin: 6px 8px;
+  background: var(--input-bg, #110a08);
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 4px;
+  color: var(--page-fg, #d4c5a9);
+  font-family: "SF Mono", "Fira Code", Consolas, "Courier New", monospace;
+  font-size: 0.82em;
+  padding: 4px 8px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.sidebar .search-box:focus { border-color: var(--border-hover, #5a4a30); }
+.sidebar .search-box::placeholder { color: var(--dim, #4a3a28); }
+
+/* --- Source with nav sidebar --- */
+.source-with-nav {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+  position: relative;
+}
+
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--toolbar-bg, #0c0a08);
+  border-right: 1px solid var(--card-border, #1a1810);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar.collapsed { display: none; }
+.sidebar.sidebar-open { display: flex; }
+
+/* --- Sidebar toggle --- */
+.sidebar-toggle {
+  background: none;
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 4px;
+  color: var(--muted, #887755);
+  font-size: 1em;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color 0.15s, border-color 0.15s;
+  padding: 0;
+  line-height: 1;
+  font-family: inherit;
+}
+
+.sidebar-toggle:hover {
+  color: var(--heading-fg, #c4b48a);
+  border-color: var(--border-hover, #5a4a30);
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.nav::-webkit-scrollbar { width: 6px; }
+.nav::-webkit-scrollbar-track { background: var(--toolbar-bg, #0c0a08); }
+.nav::-webkit-scrollbar-thumb { background: var(--border, #2a2418); border-radius: 3px; }
+
+.nav-item {
+  display: block;
+  padding: 4px 12px;
+  font-size: 0.82em;
+  color: var(--muted, #886850);
+  text-decoration: none;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background 0.1s, color 0.1s;
+}
+
+.nav-item:hover {
+  background: var(--surface-bg, #151008);
+  color: var(--heading-fg, #c0a880);
+}
+
+.nav-item.active {
+  background: var(--surface-bg, #18100a);
+  color: var(--heading-fg, #e0c8a0);
+  border-left-color: var(--accent, #e8d090);
+}
+
+.nav-part {
+  font-weight: bold;
+  color: var(--heading-fg, #c0a880);
+  padding-top: 10px;
+  font-size: 0.85em;
+}
+
+.nav-chapter { padding-left: 20px; }
+.nav-section { padding-left: 32px; font-size: 0.78em; color: var(--dim, #705840); }
+
+/* --- Source main (code area) --- */
+.source-main {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 0;
+  min-height: 0;
+}
+
+.source-main::-webkit-scrollbar { width: 8px; }
+.source-main::-webkit-scrollbar-track { background: var(--scroll-track, #0a0a0a); }
+.source-main::-webkit-scrollbar-thumb { background: var(--scroll-thumb, #2a2418); border-radius: 4px; }
+.source-main::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover, #3a3020); }
+
+/* --- Code table --- */
+table.code {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: "SF Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+table.code td { vertical-align: top; }
+
+td.ln {
+  min-width: 40px;
+  padding: 0 12px 0 16px;
+  text-align: right;
+  color: var(--badge-fg, #221a10);
+  opacity: 0.45;
+  user-select: none;
+  white-space: nowrap;
+}
+
+td.lc {
+  white-space: pre-wrap;
+  word-break: break-all;
+  padding: 0 16px 0 0;
+}
+
+tr.heading-line td { padding-top: 8px; }
+tr.heading-line td.lc { font-weight: bold; color: var(--heading-fg, #e0c8a0); font-size: 14px; }
+tr.heading-line td.ln { color: var(--dim, #5a4030); }
+
+tr:target td, tr.highlight td { background: var(--surface-bg, #1a1008); }
+tr:target td.ln, tr.highlight td.ln { color: var(--muted, #806050); }
+
+/* --- Inform 7 syntax colors --- */
+/* Set per theme by applyChrome (themes.js). The fallbacks are classic's, for the moment
+   before a theme is applied. */
+.syn-str  { color: var(--syn-str,  #8bab6e); }
+.syn-cmt  { color: var(--syn-cmt,  #6d6248); font-style: italic; }
+.syn-sub  { color: var(--syn-sub,  #7ea8b0); }
+.syn-kw   { color: var(--syn-kw,   #c08050); }
+.syn-head { color: var(--syn-head, #e0c8a0); font-weight: bold; }
+.syn-rule { color: var(--syn-rule, #b89860); }
+.syn-num  { color: var(--syn-num,  #b08a70); }
+.syn-tbl  { color: var(--syn-tbl,  #9090b0); }
+
+/* --- Search highlights --- */
+/* view-tabs replaced by #view-select dropdown */
+
+/* --- Walkthrough status in sidebar --- */
+.walkthrough-context {
+  display: contents;
+}
+
+/* --- Walkthrough content area --- */
+#walkthrough-content {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#walkthrough-content iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: var(--page-bg, #0a0a0a);
+}
+
+#walkthrough-unavailable {
+  padding: 20px;
+  color: var(--muted, #605840);
+  font-style: italic;
+}
+
+/* --- Tests content area --- */
+#tests-content {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#tests-content iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: var(--page-bg, #0a0a0a);
+}
+
+#tests-unavailable {
+  padding: 20px;
+  color: var(--muted, #605840);
+  font-style: italic;
+}
+
+/* --- Resize Handle --- */
+#resize-handle {
+  width: 5px;
+  cursor: col-resize;
+  background: var(--card-border, #1a1810);
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+#resize-handle:hover,
+#resize-handle.dragging {
+  background: var(--border, #3a3020);
+}
+
+body.source-collapsed #resize-handle {
+  display: none;
+}
+
+body.resizing iframe {
+  pointer-events: none;
+}
+
+/* --- Game Pane --- */
+#game-pane {
+  position: relative;
+  overflow: hidden;
+  background: var(--page-bg, #0a0a0a);
+}
+
+
+/* --- Top bar: this game and its panels (#143) --- */
+.game-toolbar {
+  grid-column: 1 / -1;
+  padding: 4px 10px;
+  background: var(--toolbar-bg, #0e0a08);
+  border-bottom: 1px solid var(--border, #2a2418);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  position: relative;
+  /* room for Hide bar, which is pinned to the upper right (#183) */
+  padding-right: 96px;
+}
+
+/* Three groups: where you are, what is on screen, how it looks (#183) */
+.tb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border, #2a2418);
+}
+/* On a phone the first group gets a row of its own, Hide bar at its right end */
+.tb-break { display: none; }
+
+#hide-bar-btn {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+}
+
+body.bar-hidden .game-toolbar { display: none; }
+/* Without the bar there is no auto row for the panes to land in. */
+body.bar-hidden { grid-template-rows: 1fr; }
+
+.game-title {
+  font-size: 1.05em;
+  font-weight: 600;
+  color: var(--heading-fg, #e8d8b0);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Library, CRT, Hide bar: the bar's plain buttons */
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 10px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--accent, #e8d090);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.tb-btn { border-color: var(--border, #2a2418); }
+.tb-btn[hidden] { display: none; }
+.tb-btn:hover { border-color: var(--border-hover, #5a4a30); }
+.tb-btn[aria-expanded="true"] { background: var(--surface-bg, #1a1410); border-color: var(--border-hover, #5a4a30); }
+
+.game-toolbar :focus-visible,
+.show-bar:focus-visible {
+  outline: 2px solid var(--accent, #e8d090);
+  outline-offset: 1px;
+}
+
+#version-select {
+  max-width: 16em;
+  min-height: 30px;
+  background: var(--input-bg, #110a08);
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 4px;
+  color: var(--accent, #e8d090);
+  font: inherit;
+  font-size: 0.92em;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+#version-select[hidden] { display: none; }
+#version-select option {
+  background: var(--input-bg, #110a08);
+  color: var(--page-fg, #d4c5a9);
+}
+
+/* --- Panel buttons: tabs (#183), each with rounded top corners and no line
+   along the bottom (#186) --- */
+.view-toggles {
+  display: flex;
+  gap: 2px;
+}
+
+.view-toggle {
+  min-height: 30px;
+  background: none;
+  border: 1px solid var(--border, #2a2418);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--page-fg, #d4c5a9);
+  font: inherit;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.view-toggle[hidden] { display: none; }
+
+.view-toggle:hover { background: var(--surface-bg, #1a1410); }
+
+.view-toggle.active {
+  background: var(--active-tab-bg, #e8d090);
+  color: var(--active-tab-fg, #0a0a0a);
+  border-color: var(--active-tab-bg, #e8d090);
+}
+
+/* --- Style pulldown and the CRT button (#174). The pulldown is shaped like the
+   buttons, its label inside: "Style: Classic" (#183) --- */
+.tb-select {
+  position: relative;
+  gap: 6px;
+  border-color: var(--border, #2a2418);
+}
+.tb-select:focus-within {
+  outline: 2px solid var(--accent, #e8d090);
+  outline-offset: 1px;
+}
+.tb-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font: inherit;
+  cursor: pointer;
+}
+/* In a game with its own look the CSS button stands where the Style control
+   would, on its own rather than in the tab group (#185) */
+.view-toggle.tb-solo:hover { border-color: var(--border-hover, #5a4a30); }
+
+/* A game with its own look: the one style, shown but not a choice (#184) */
+.tb-select-fixed { cursor: default; }
+.tb-select-fixed .tb-select-arrow { display: none; }
+.tb-select-fixed select { cursor: default; }
+.tb-select option {
+  background: var(--input-bg, #110a08);
+  color: var(--page-fg, #d4c5a9);
+}
+
+.crt-toggle[aria-pressed="true"] {
+  background: var(--active-tab-bg, #e8d090);
+  color: var(--active-tab-fg, #0a0a0a);
+  border-color: var(--active-tab-bg, #e8d090);
+}
+
+/* --- Show bar: the tab left behind when the bar is hidden --- */
+.show-bar {
+  position: fixed;
+  top: 0;
+  right: 16px;
+  z-index: 100;
+  padding: 5px 12px;
+  background: var(--card-bg, #111);
+  border: 1px solid var(--border, #2a2418);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  color: var(--accent, #e8d090);
+  font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.show-bar:hover, .show-bar:focus-visible { opacity: 1; }
+.show-bar[hidden] { display: none; }
+
+#game-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: var(--card-bg, #111);
+}
+
+/* --- Responsive --- */
+@media (max-width: 1024px) {
+  .sidebar { display: none; }
+
+  /* Overlay sidebar when toggled open on narrow screens */
+  .sidebar.sidebar-open {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 15;
+    box-shadow: 4px 0 12px rgba(0,0,0,0.5);
+  }
+}
+
+@media (max-width: 800px) {
+  body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr 1fr;
+  }
+
+  /* A lone pane (game alone, or source / walkthrough / tests alone) takes the whole height. */
+  body.source-collapsed,
+  body.game-collapsed {
+    grid-template-rows: auto 1fr;
+  }
+  body.bar-hidden { grid-template-rows: 1fr 1fr; }
+  body.bar-hidden.source-collapsed,
+  body.bar-hidden.game-collapsed { grid-template-rows: 1fr; }
+
+  #resize-handle { display: none; }
+  .sidebar { display: none; }
+
+  .game-toolbar { padding: 4px 6px; gap: 4px 6px; }
+  .tb-btn, .view-toggle { padding: 3px 8px; }
+  /* Library, title, version and Hide bar share the first row; the rest starts below */
+  #hide-bar-btn { position: static; margin-left: auto; }
+  .tb-break { display: block; flex-basis: 100%; height: 0; }
+  .tb-sep { display: none; }
+}
+
+@media (max-width: 480px) {
+  /* so Hide bar still fits beside it on the first row of a 320-wide phone (#183) */
+  #version-select { max-width: 7em; }
+  .game-toolbar { font-size: 13px; }
+
+  .sidebar-header .line-count { display: none; }
+}

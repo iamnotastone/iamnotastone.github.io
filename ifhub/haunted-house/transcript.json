@@ -1,0 +1,10 @@
+{
+  "drop": [
+    "HAUNTED HOUSE",
+    "-------------",
+    "YOUR LOCATION",
+    "=========================",
+    "WHAT WILL YOU DO NOW"
+  ],
+  "locationAfter": "YOUR LOCATION"
+}

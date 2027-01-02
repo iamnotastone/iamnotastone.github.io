@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IF Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- shared first, so this page's own styles below can override it -->
+<link rel="stylesheet" href="crt.css">
+<style>
+/* Colors and the typeface come from the platform theme tokens set by themes.js on <html>;
+   the fallbacks are the Classic theme. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { color-scheme: dark light; }
+body {
+  margin: 0;
+  padding: 36px 24px 56px;
+  background: var(--page-bg, #0a0a0a);
+  color: var(--page-fg, #d4c5a9);
+  font-family: var(--font-family, Georgia, "Times New Roman", serif);
+  line-height: 1.55;
+}
+a { color: var(--link-fg, #e8d090); }
+a:focus-visible, button:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent, #e8d090);
+  outline-offset: 2px;
+}
+
+.page { max-width: 1120px; margin: 0 auto; }
+
+/* ---------- masthead: title, then search, engine, look ---------- */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+  margin-bottom: 30px;
+}
+.masthead .name { flex: 1 1 280px; }
+.masthead h1 {
+  margin: 0;
+  font-size: 1.9em;
+  line-height: 1.1;
+  color: var(--heading-fg, #e8d8b0);
+  text-wrap: balance;
+}
+.masthead .thesis {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  color: var(--muted, #aa9966);
+  font-style: italic;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.controls input[type="search"],
+.controls select {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--input-bg, #1a1610);
+  color: var(--input-fg, #d4c5a9);
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 4px;
+}
+.controls input[type="search"] { width: 220px; max-width: 100%; }
+.controls input::placeholder { color: var(--muted, #aa9966); opacity: 1; }
+.look {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9em;
+  color: var(--muted, #aa9966);
+  white-space: nowrap;
+}
+.look.crt { cursor: pointer; }
+.look.crt input {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent, #e8d090);
+  cursor: pointer;
+}
+input:focus-visible { outline: 2px solid var(--accent, #e8d090); outline-offset: 2px; }
+
+/* ---------- an old ?hub= link: say what is being shown ---------- */
+.notice { margin: 0 0 18px; color: var(--muted, #aa9966); }
+.notice[hidden] { display: none; }
+
+/* ---------- the grid: one card per game or group ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  padding: 14px 16px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--card-bg, #111);
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.card:hover { border-color: var(--accent, #e8d090); }
+.card .t {
+  font-size: 1.2em;
+  line-height: 1.25;
+  font-weight: bold;
+  color: var(--heading-fg, #e8d8b0);
+}
+.card:hover .t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.card .line { line-height: 1.4; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .chips { margin-top: auto; padding-top: 4px; }
+.chip {
+  padding: 1px 8px;
+  font-size: 0.82em;
+  color: var(--muted, #aa9966);
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 4px;
+  text-decoration: none;
+}
+.chip.count { color: var(--accent, #e8d090); border-color: var(--accent, #e8d090); }
+a.chip:hover { color: var(--accent, #e8d090); border-color: var(--accent, #e8d090); }
+.empty { color: var(--muted, #aa9966); font-style: italic; }
+.empty[hidden], .grid[hidden] { display: none; }
+
+/* ---------- an expanded card: it takes the page ---------- */
+.detail[hidden] { display: none; }
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border, #2a2418);
+}
+.detail-head .name { flex: 1 1 300px; min-width: 0; }
+.detail-head h2 { margin: 0; font-size: 1.6em; line-height: 1.15; color: var(--heading-fg, #e8d8b0); }
+.detail-head .by { margin: 4px 0 0; color: var(--muted, #aa9966); }
+.btn-back, .member, .more {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border, #2a2418);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.btn-back { height: 44px; padding: 0 14px; color: var(--accent, #e8d090); }
+.btn-back:hover, .more:hover { border-color: var(--accent, #e8d090); }
+.btn-play {
+  flex: 0 0 auto;
+  min-width: 96px;
+  height: 44px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  text-decoration: none;
+  background: var(--btn-bg, #e8d090);
+  color: var(--btn-fg, #0a0a0a);
+  border-radius: 4px;
+}
+.btn-play:hover { background: var(--btn-hover-bg, #ffe8a0); }
+.detail-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 40px;
+  margin-top: 4px;
+}
+/* The chosen member: its text and its Play button, in view while the list scrolls (#166).
+   Text taller than the window scrolls inside; Play stays at the foot. */
+.chosen.inline { display: none; }
+.chosen.side {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 24px);
+}
+.chosen-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* before the page has scrolled the column starts below the header, so its foot can be under
+   the window: Play then rides the window's lower edge */
+.chosen-play {
+  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--page-bg, #0a0a0a);
+}
+.chosen-play .btn-play { width: 100%; }
+.detail h3 {
+  margin: 22px 0 8px;
+  font-size: 0.92em;
+  font-weight: normal;
+  color: var(--muted, #aa9966);
+}
+.member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.member .t { font-weight: bold; color: var(--accent, #e8d090); }
+.member .d { font-size: 0.88em; line-height: 1.4; }
+.member:hover { border-color: var(--accent, #e8d090); }
+.member[aria-pressed="true"] { border-color: var(--accent, #e8d090); background: var(--card-bg, #111); }
+.prose { max-width: 72ch; font-size: 1.05em; }
+.prose p, .prose ul, .prose ol { margin: 0 0 12px; }
+.prose h4 { margin: 18px 0 6px; font-size: 1em; color: var(--heading-fg, #e8d8b0); }
+.prose li { margin-bottom: 4px; }
+.prose.small { font-size: 0.95em; }
+.prose code { font-size: 0.92em; }
+.more { margin: 0 0 12px; padding: 8px 14px; min-height: 44px; color: var(--accent, #e8d090); }
+.more[hidden], .fold[hidden] { display: none; }
+.credit { font-size: 0.92em; color: var(--muted, #aa9966); }
+body.detail-open .masthead .thesis,
+body.detail-open .controls > :not(.look),
+body.detail-open .controls > .filter,
+body.detail-open .about,
+body.detail-open .notice { display: none; }
+
+/* ---------- footer ---------- */
+.about {
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border, #2a2418);
+  max-width: 68ch;
+  font-size: 0.93em;
+  color: var(--muted, #aa9966);
+}
+.about p { margin: 0 0 10px; }
+.credits {
+  font-size: 0.85em;
+  color: var(--footer-fg, #887755);
+}
+.credits a { color: var(--muted, #aa9966); }
+
+/* No room for two columns: the list is one column of names, and the chosen member opens in
+   place, its text and its Play button right under its name (#166). */
+@media (max-width: 760px) {
+  .detail-cols { grid-template-columns: minmax(0, 1fr); }
+  .chosen.side { display: none; }
+  .member-grid { grid-template-columns: minmax(0, 1fr); }
+  .member .d { display: none; }
+  .member[aria-pressed="true"] { border-radius: 4px 4px 0 0; }
+  .chosen.inline {
+    display: block;
+    margin-top: -9px;
+    padding: 0 10px 2px;
+    border: 1px solid var(--accent, #e8d090);
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+    background: var(--card-bg, #111);
+  }
+  .chosen.inline h3 { display: none; }
+  .chosen.inline .chosen-text { overflow: visible; padding-top: 6px; }
+  /* long text: Play rides the window's lower edge until the end of the text reaches it */
+  .chosen.inline .chosen-play { background: var(--card-bg, #111); padding: 8px 0 10px; }
+}
+@media (max-width: 600px) {
+  body { padding: 24px 14px 48px; }
+  .masthead h1 { font-size: 1.55em; }
+  .controls input[type="search"] { flex: 1 1 100%; width: auto; }
+  .detail-head .btn-play { flex: 1 1 auto; }
+
+}
+/* CRT over the whole page: fixed to the viewport, above everything, taking no
+   pointer input. crt.css draws the lines; themes.js sizes them. */
+#crt-overlay { position: fixed; z-index: 1000; }
+
+</style>
+<script src="themes.js"></script>
+<script src="hub.js"></script>
+<script src="count.js"></script>
+<script>initTheme('library');</script>
+</head>
+<body>
+<div id="crt-overlay" aria-hidden="true"></div>
+<div class="page">
+
+<header class="masthead">
+  <div class="name">
+    <h1 id="hub-title">IF Hub</h1>
+    <p class="thesis">Text adventures in the browser, with their source and guides beside them.</p>
+  </div>
+  <div class="controls">
+    <input type="search" id="search" aria-label="Search games" placeholder="Search games" autocomplete="off">
+    <select id="engine" aria-label="Engine"><option value="">Any engine</option></select>
+    <label class="look crt filter" title="Show demos and tutorials"><input type="checkbox" id="demos" checked> Demos and tutorials</label>
+    <label class="look">Style <select id="theme-select" aria-label="Visual theme"></select></label>
+    <label class="look crt" title="Scanlines over the page"><input type="checkbox" id="crt-toggle"> CRT</label>
+  </div>
+</header>
+
+<p class="notice" id="notice" hidden></p>
+
+<main id="games">
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No games match. Clear the search, choose another engine, or turn demos back on.</p>
+  <article class="detail" id="detail" hidden></article>
+</main>
+
+<section class="about">
+  <p>Every game runs in your browser through its engine's own web player, from Inform 7 and the original Infocom Z-machine to Ink, Rez and 1980s BASIC. Each game is its own site on GitHub Pages; the hub loads it in place and shows its source and guide beside it. Pick a look to restyle the whole hub after a classic home computer.</p>
+  <p class="credits">Built on <a href="http://inform7.com/">Inform 7</a>, <a href="https://github.com/curiousdannii/parchment">Parchment</a>, <a href="https://www.inklestudios.com/ink/">Ink</a>, <a href="https://rez-lang.com/">Rez</a>, <a href="https://github.com/nickg/nern/tree/master/glulxe">Glulxe</a> &amp; <a href="https://gitlab.com/DavidGriffith/frotz">Frotz</a>, <a href="https://foss.heptapod.net/zilf/zilf">ZILF</a>, <a href="https://www.eblong.com/zarf/blorb/">Blorb</a> and <a href="https://pages.github.com/">GitHub Pages</a>, with <a href="https://claude.ai/">Claude</a>. <a href="https://github.com/Johnesco/ifhub">Source</a>.</p>
+  <p class="credits home"><a href="https://iamnotastone.com/">I am not a stone</a>: more tools and curiosities.</p>
+</section>
+
+</div>
+
+<script src="library.js"></script>
+</body>
+</html>

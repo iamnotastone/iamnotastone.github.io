@@ -1,0 +1,14 @@
+[
+  {"id": "all", "title": "All Games", "description": "The complete IF Hub catalog.", "filter": null},
+  {"id": "basic", "title": "BASIC Games", "description": "Type-in games from the 1980s BASIC era.", "filter": {"tag": "basic"}},
+  {"id": "cloak", "title": "Cloak of Darkness", "description": "The classic IF engine test, implemented across multiple engines.", "filter": {"tag": "cloak"}},
+  {"id": "guess-the-verb", "title": "Guess the Verb", "description": "Parser disambiguation lab — the same game across engines.", "filter": {"tag": "guess-the-verb"}},
+  {"id": "inform7", "title": "Inform 7 Games", "description": "Games written in Inform 7.", "filter": {"engine": "inform7"}},
+  {"id": "ink", "title": "Ink Stories", "description": "Branching narratives built with Ink.", "filter": {"engine": "ink"}},
+  {"id": "rez", "title": "Rez Games", "description": "Choice-based IF built with the Rez engine.", "filter": {"engine": "rez"}},
+  {"id": "sharpee", "title": "Sharpee Games", "description": "Parser games written in Chord for the Sharpee engine.", "filter": {"engine": "sharpee"}},
+  {"id": "sound", "title": "Sound-Enabled", "description": "Games with embedded audio.", "filter": {"tag": "sound"}},
+  {"id": "demo", "title": "Demos & Tutorials", "description": "Learning games, engine demos, and benchmarks.", "filter": {"tag": "demo"}},
+  {"id": "familyzoo", "title": "Family Zoo", "description": "A sixteen-step tutorial for Chord, the Sharpee authoring language: one room in fifty lines, growing to a full zoo in eight hundred.", "filter": {"tag": "familyzoo"}},
+  {"id": "zork", "title": "Zork Series", "description": "All versions of Zork I.", "filter": {"tag": "zork"}}
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "id": "haunted-house",
+    "title": "Haunted House",
+    "author": "1983 Usborne Classic",
+    "description": "Search a haunted house and its grounds for treasure, then make it back to the gate. Sixty-four locations, a two-word parser, and a candle that burns down as you go. A type-in program from a 1983 Usborne book.",
+    "sourceLabel": "HAUNTED.BAS",
+    "playUrl": "./haunted-house/play.html",
+    "walkthroughUrl": "./haunted-house/walkthrough.txt",
+    "landingUrl": "./haunted-house/",
+    "sourceUrl": "./haunted-house/src/basic/HAUNTED.BAS",
+    "engine": "wwwbasic",
+    "tags": [
+      "horror",
+      "basic",
+      "classic"
+    ]
+  }
+]

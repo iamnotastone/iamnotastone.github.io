@@ -1,0 +1,2 @@
+# Copies are stored byte for byte, so a copy can be compared with its source.
+* -text

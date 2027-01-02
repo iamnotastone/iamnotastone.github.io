@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interactive Fiction &mdash; Source &amp; Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="crt.css">
+<link rel="stylesheet" href="search.css">
+<script src="themes.js"></script>
+<script src="hub.js"></script>
+<script src="count.js"></script>
+<script src="search.js"></script>
+<script>initTheme('app');</script>
+</head>
+<body>
+
+<!-- ===== TOP BAR: this game and its panels. Another game is chosen in the library (#143). ===== -->
+<div class="game-toolbar" id="game-toolbar">
+  <a class="tb-btn" id="library-link" href=".">&#8592; Library</a>
+  <h1 class="game-title" id="game-title"></h1>
+  <select id="version-select" aria-label="Version" hidden></select>
+  <button class="tb-btn" id="next-step-btn" hidden>Next step &#8594;</button>
+  <button class="tb-btn" id="hide-bar-btn" title="Hide this bar and leave only the game">Hide bar</button>
+  <span class="tb-break"></span>
+  <span class="tb-sep" aria-hidden="true"></span>
+  <div class="view-toggles" id="view-toggles" role="group" aria-label="Panels">
+    <button class="view-toggle" data-pane="game" aria-pressed="true" title="Show or hide the game">Game</button>
+    <button class="view-toggle" data-pane="source" aria-pressed="false">Source</button>
+    <button class="view-toggle" data-pane="walkthrough" aria-pressed="false">Guide</button>
+    <button class="view-toggle" data-pane="tests" aria-pressed="false" style="display:none">Tests</button>
+    <button class="view-toggle" data-pane="css" aria-pressed="false" style="display:none">CSS</button>
+  </div>
+  <span class="tb-sep" aria-hidden="true"></span>
+  <span class="tb-btn tb-select" id="theme-picker"></span>
+  <button class="tb-btn crt-toggle" id="crt-toggle" aria-pressed="false" title="Scanlines over the game pane">CRT</button>
+</div>
+<button class="show-bar" id="show-bar-btn" hidden>Show bar</button>
+
+<!-- ===== GAME PANE ===== -->
+<div id="game-pane">
+  <iframe id="game-frame" src="about:blank" title="Interactive Fiction"></iframe>
+  <div id="crt-overlay" aria-hidden="true"></div>
+</div>
+
+<!-- ===== RESIZE HANDLE ===== -->
+<div id="resize-handle"></div>
+
+<!-- ===== SOURCE PANE ===== -->
+<div id="source-pane" data-source-mode="inline">
+  <div class="source-toolbar" id="source-toolbar">
+    <button class="sidebar-toggle" id="sidebar-toggle" title="Toggle outline">&#9664;</button>
+    <span class="pane-title" id="pane-title">Source</span>
+    <span class="file-path" id="source-filepath">story.ni</span>
+    <span class="line-count" id="line-count"></span>
+    <span class="walkthrough-context" id="walkthrough-context">
+      <span class="wt-status" id="wt-status"></span>
+    </span>
+  </div>
+  <div class="source-with-nav">
+    <div class="sidebar" id="nav-sidebar">
+      <input type="text" class="search-box" id="search-source" placeholder="Search source...">
+      <div class="nav" id="nav"></div>
+    </div>
+    <div class="source-main" id="source-main">
+      <!-- code table rendered by JS -->
+    </div>
+  </div>
+  <iframe id="source-browser-frame" src="about:blank" title="Source Browser"></iframe>
+  <div id="walkthrough-content">
+    <iframe id="walkthrough-frame" src="about:blank" title="Guide"></iframe>
+    <div id="walkthrough-unavailable">
+      Guide not yet available for this game.
+    </div>
+  </div>
+  <div id="tests-content">
+    <iframe id="tests-frame" src="about:blank" title="Tests"></iframe>
+    <div id="tests-unavailable">
+      Tests not available for this game.
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>

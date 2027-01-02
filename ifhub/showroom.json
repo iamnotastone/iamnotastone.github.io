@@ -1,0 +1,12 @@
+{
+  "hub": {
+    "commit": "514fc86",
+    "date": "2027-01-02"
+  },
+  "games": {
+    "haunted-house": {
+      "commit": "63a7dff",
+      "date": "2027-01-02"
+    }
+  }
+}

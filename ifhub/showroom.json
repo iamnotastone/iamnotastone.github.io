@@ -7,6 +7,26 @@
     "haunted-house": {
       "commit": "63a7dff",
       "date": "2027-01-02"
+    },
+    "zork1": {
+      "commit": "8797491",
+      "date": "2027-01-02"
+    },
+    "zork1-v0": {
+      "commit": "fab08ac",
+      "date": "2026-09-15"
+    },
+    "zork1-v1": {
+      "commit": "f79afc8",
+      "date": "2026-09-15"
+    },
+    "zork1-v2": {
+      "commit": "c883d15",
+      "date": "2026-09-15"
+    },
+    "zork1-v3": {
+      "commit": "42bdffa",
+      "date": "2027-01-02"
     }
   }
 }

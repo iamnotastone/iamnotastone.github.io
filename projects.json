@@ -58,6 +58,15 @@
       "tech": "PixiJS, on itch.io"
     },
     {
+      "name": "IF Hub",
+      "url": "/ifhub/",
+      "status": "listed",
+      "group": "Games",
+      "tags": ["interactive fiction","text adventure","zork","inform 7","basic","source code"],
+      "added": "2027-01-02",
+      "summary": "Text adventures to play in the browser, each beside its source code and a walkthrough."
+    },
+    {
       "name": "TraceBrush",
       "url": "/tracebrush/",
       "status": "listed",
